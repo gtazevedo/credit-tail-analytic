@@ -30,7 +30,7 @@ descritivas das variáveis selecionadas para o espaço de estados no período _I
   caption: [Estatísticas Descritivas das Variáveis Selecionadas no Período In-Sample (2018 a 2022).]
 ) <tab_descritiva>
 
-O afastamento entre médias e medianas nas variáveis de volatilidade e cauda quantifica a assimetria gerada por variações discretas e pouco frequentes nas cotações. A variável `Taxa_ZScore` apresenta excesso de curtose moderado ($1,18$), 
+O afastamento entre médias e medianas nas variáveis de volatilidade e cauda quantifica a assimetria gerada por variações discretas e pouco frequentes nas cotações. As métricas `VaR_99` e `Expected_Shortfall_99` adotam convenção de sinal positivo (valores maiores ou iguais a zero), pois medem a perda esperada pela abertura adversa do spread na cauda superior de `Delta_Spread`. A variável `Taxa_ZScore` apresenta excesso de curtose moderado ($1,18$), 
 situado no intervalo $[-2, +2]$ indicado por #cite(<hair2010multivariate>, form: "prose") para premissas de normalidade assintótica, o que favorece a convergência na estimação das matrizes de covariância do HMM.
 
 == Teste de Estacionariedade dos Spreads (ADF)

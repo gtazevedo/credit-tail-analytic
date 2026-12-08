@@ -14,8 +14,8 @@ A base abrange debêntures atreladas a percentual do CDI, DI+ e IPCA+. Em títul
 
 == Tratamento de Discrepâncias e Normalização
 
-Aplicou-se winsorização bilateral nos percentis 1% e 99%, calibrada no _In-Sample_ e replicada no _Out-of-Sample_ para evitar viés prospectivo (_look-ahead bias_). O escalonamento 
-adotou o `RobustScaler` #cite(<rousseeuw2011robust>), que subtrai a mediana e divide os valores pelo intervalo interquartil (IQR), com piso de 10% do IQR mediano para prevenir indeterminações numéricas.
+Aplicou-se winsorização bilateral nos percentis 1% e 99% sobre todas as variáveis de entrada, incluindo `Volatilidade_EGARCH` e `Expected_Shortfall_99`, com limites calibrados no _In-Sample_ e replicados no _Out-of-Sample_ para evitar viés prospectivo (_look-ahead bias_). O escalonamento 
+adotou o `RobustScaler` #cite(<rousseeuw2011robust>), que subtrai a mediana e divide os valores pelo intervalo interquartil (IQR) com piso de 10% do IQR mediano e recorte em $[-10, 10]$. Esse mesmo pré-processamento é executado antes da seleção de variáveis, da validação do número de grupos e do ajuste do K-Means e do HMM.
 
 == Implementação em Código-Fonte <subcap_implementacao_preprocessor>
 

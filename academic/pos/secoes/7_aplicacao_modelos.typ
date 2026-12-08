@@ -20,7 +20,7 @@ O modelo AR(1)-EGARCH(1,1) com inovação t-Student #cite(<nelson1991conditional
 $ ln(sigma_t^2) = omega + beta ln(sigma_(t-1)^2) + alpha ( abs(z_(t-1)) - E[abs(z_(t-1))] ) + gamma z_(t-1) $
 
 Para assegurar estabilidade numérica em séries com baixa liquidez, adotaram-se duas restrições analíticas: fixou-se um piso para os graus de liberdade em $nu = max(2,05; nu_("est"))$, 
-condição necessária para a existência do segundo momento estatístico, além de um teto de volatilidade que retém $sigma_("est")(t) = sigma_("est")(t-1)$ com preenchimento apenas para frente (_forward-fill_) quando a estimativa supera $20 times P_(99)(sigma_("IS"))$. A @fig_diagnostico_residuos 
+condição necessária para a existência do segundo momento estatístico, além de um teto de volatilidade que retém $sigma_("est")(t) = sigma_("est")(t-1)$ com preenchimento apenas para frente (_forward-fill_) quando a estimativa supera $20 times P_(99)(sigma_("IS"))$. Nos ativos ilíquidos em que o termo autorregressivo AR(1) ou os parâmetros de variância divergem na máxima verossimilhança, o estimador recua para especificação de média nula (`mean='Zero'`), garantindo medidas não-negativas de risco na cauda superior. A @fig_diagnostico_residuos 
 confirma aprovação de 86,4% no teste de Ljung-Box e 94,9% no ARCH-LM ($alpha = 5\%$).
 
 #figure(

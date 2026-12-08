@@ -64,6 +64,23 @@ class VolatilityEstimator:
                     rescale=False,
                 )
                 res_is  = model.fit(last_obs=split_idx, disp='off', show_warning=False)
+
+                # Guarda de estabilidade numérica: se AR(1) ou variância divergirem em série ilíquida,
+                # recua para especificação de média nula (mean='Zero').
+                ar_phi = abs(float(res_is.params.get('Delta_Spread[1]', 0.0)))
+                alpha_1 = abs(float(res_is.params.get('alpha[1]', 0.0)))
+                gamma_1 = abs(float(res_is.params.get('gamma[1]', 0.0)))
+                if ar_phi >= 0.99 or alpha_1 > 50.0 or gamma_1 > 50.0 or not np.isfinite(res_is.loglikelihood):
+                    logger.debug(f"[{ticker_str}] Convergência AR(1) instável (phi={ar_phi:.2f}, alpha={alpha_1:.2f}); usando mean='Zero'.")
+                    model = arch_model(
+                        returns_scaled,
+                        mean='Zero',
+                        vol='EGARCH', p=1, o=1, q=1,
+                        dist='t',
+                        rescale=False,
+                    )
+                    res_is = model.fit(last_obs=split_idx, disp='off', show_warning=False)
+
                 res_oos = model.fix(res_is.params)
 
                 cond_vol  = res_oos.conditional_volatility
@@ -72,10 +89,7 @@ class VolatilityEstimator:
                 nu      = res_is.params.get('nu', 5.0)
                 q_alpha = model.distribution.ppf(1 - alpha, nu)
                 var_99  = cond_mean + cond_vol * q_alpha
-                
-                q_t = stats.t.ppf(1 - alpha, df=nu)
-                es_t = stats.t.pdf(q_t, df=nu) / alpha * (nu + q_t**2) / (nu - 1)
-                
+
                 q_t = stats.t.ppf(1 - alpha, df=nu)
                 es_t = stats.t.pdf(q_t, df=nu) / alpha * (nu + q_t**2) / (nu - 1) if nu > 1.01 else 0.0
                 
@@ -157,12 +171,11 @@ class VolatilityEstimator:
 
         except Exception as e:
             logger.debug(f"Falha EGARCH: {e}")
-            return vol_series, np.minimum(var_series, 1.0), np.minimum(es_series, 1.0)
+            return vol_series, np.maximum(var_series, 0.0), np.maximum(es_series, 0.0)
 
-        # Restrição do limite superior de perda esperada (100% do principal) para garantir consistência
-        # teórica e estabilidade geométrica nas distâncias do espaço latente dos clusters.
-        var_series = np.minimum(var_series, 1.0)
-        es_series  = np.minimum(es_series, 1.0)
+        # Convenção de risco de spread: abertura adversa (cauda superior, valores >= 0)
+        var_series = np.maximum(var_series, 0.0)
+        es_series  = np.maximum(es_series, 0.0)
 
         return vol_series, var_series, es_series
 

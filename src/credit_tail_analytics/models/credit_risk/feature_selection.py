@@ -153,7 +153,10 @@ class FeatureSelector:
             if len(X) < 6:  # Mínimo para 3 clusters com silhouette estável
                 continue
 
-            X_sc = RobustScaler().fit_transform(X)
+            lo = np.percentile(X, 1.0, axis=0)
+            hi = np.percentile(X, 99.0, axis=0)
+            X_w = np.clip(X, lo, hi)
+            X_sc = np.clip(RobustScaler().fit_transform(X_w), -10.0, 10.0)
 
             try:
                 km     = KMeans(n_clusters=3, random_state=42, n_init=10)
