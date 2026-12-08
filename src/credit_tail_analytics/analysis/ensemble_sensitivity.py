@@ -5,6 +5,8 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import seaborn as sns
 from typing import Optional
+from credit_tail_analytics.analysis.backtest_financeiro import BacktestFinanceiro
+from credit_tail_analytics.utils import graficos_dir
 import sys
 import os
 
@@ -28,7 +30,7 @@ class EnsembleSensitivity:
     step : float
         Passo da grade de pesos. Padrao 0.10 (10 em 10%).
     ema_window : int
-        Janela da EMA suavizadora aplicada ao score sintetico. Padrao 3.
+        Janela da EMA suavizadora aplicada ao score sintetico. Padrao 21 (alinhado ao risk_pipeline.py).
     score_threshold_vermelho : float
         Limiar de score para Vermelho (0-100). Padrao 60.
     score_threshold_amarelo : float
@@ -43,13 +45,15 @@ class EnsembleSensitivity:
         self,
         df_resultados: pd.DataFrame,
         step: float = 0.10,
-        ema_window: int = 3,
+        ema_window: int = 21,
         score_threshold_vermelho: float = 60.0,
         score_threshold_amarelo: float = 35.0,
         transaction_cost: float = 0.005,
         cure_days: int = 180,
     ):
         self.df_base = df_resultados.copy()
+        self.df_base['Data'] = pd.to_datetime(self.df_base['Data'])
+        self.df_base.sort_values(['Ticker', 'Data'], inplace=True)
         self.step = step
         self.ema_window = ema_window
         self.thr_verm = score_threshold_vermelho
@@ -65,20 +69,21 @@ class EnsembleSensitivity:
                 'Verifique se o pipeline de modelos foi executado antes desta analise.'
             )
 
+        # Instancia o motor oficial uma única vez (eventos, vencimentos, CDI real e limpeza de PU)
+        self._bt = BacktestFinanceiro(self.df_base)
+
     def _build_score(self, df: pd.DataFrame, w_hmm: float) -> pd.DataFrame:
         '''Reconstroi o Credit_Tail_Risk_Score para um dado peso w_hmm.'''
         w_km = 1.0 - w_hmm
-        alpha = 2.0 / (self.ema_window + 1.0)
 
         df = df.copy()
         df['_Score_Raw'] = (
-            w_hmm * df['Prob_Crise_HMM'] + w_km * df['Prob_Crise_KMeans']
+            w_hmm * df['Prob_Crise_HMM'].fillna(0.0) + w_km * df['Prob_Crise_KMeans'].fillna(0.0)
         ) * 100.0
 
-        df.sort_values(['Ticker', 'Data'], inplace=True)
         df['Credit_Tail_Risk_Score'] = (
             df.groupby('Ticker')['_Score_Raw']
-            .transform(lambda s: s.ewm(alpha=alpha, adjust=False).mean())
+            .transform(lambda s: s.ewm(span=self.ema_window, min_periods=1, adjust=False).mean())
         )
 
         def _categorize(score):
@@ -110,92 +115,13 @@ class EnsembleSensitivity:
 
         return {'CAGR_%': round(cagr, 3), 'Max_Drawdown_%': round(max_dd, 3), 'Calmar_Ratio': round(calmar, 4)}
 
-    def _simulate_portfolio_simple(
-        self,
-        df: pd.DataFrame,
-        stop_regimes: list,
-        initial_capital: float = 1_000_000.0,
-        cdi_fallback_daily: float = (1 + 0.105) ** (1 / 252) - 1,
-    ) -> pd.Series:
-        '''Simulacao simplificada de portfolio tatico para uso na grade de sensibilidade.'''
-        df = df.copy()
-        df['Data'] = pd.to_datetime(df['Data'])
-        df.sort_values(['Ticker', 'Data'], inplace=True)
-
-        if 'PU' in df.columns:
-            df['_PU_prev'] = df.groupby('Ticker')['PU'].shift(1)
-            df['_Ret'] = (df['PU'] / df['_PU_prev'] - 1).fillna(0.0)
-        elif 'Retorno_Total' in df.columns:
-            df['_Ret'] = df['Retorno_Total'].fillna(0.0)
-        else:
-            df['_Ret'] = 0.0
-
-        tickers = df['Ticker'].unique()
-        capital = {t: 0.0 for t in tickers}
-        cash = float(initial_capital)
-        dias_cura = {t: None for t in tickers}
-        dias_verde = {t: 0 for t in tickers}
-        history = []
-        is_first = True
-
-        for current_date, group in df.groupby('Data'):
-            retornos = dict(zip(group['Ticker'], group['_Ret']))
-            regimes = dict(zip(group['Ticker'], group['Cluster_Ensemble']))
-
-            for t, ret in retornos.items():
-                if capital.get(t, 0.0) > 0:
-                    capital[t] *= (1.0 + ret)
-            cash *= (1.0 + cdi_fallback_daily)
-            ativos_dia = group['Ticker'].tolist()
-
-            if is_first:
-                if ativos_dia:
-                    aporte = cash / len(ativos_dia)
-                    for t in ativos_dia:
-                        capital[t] = capital.get(t, 0.0) + aporte * (1.0 - self.transaction_cost)
-                    cash = 0.0
-                is_first = False
-            else:
-                cash_lib = 0.0
-                for t, rgm in regimes.items():
-                    if rgm in stop_regimes and capital.get(t, 0.0) > 0:
-                        dias_cura[t] = 0
-                        cash_lib += capital[t] * (1.0 - self.transaction_cost)
-                        capital[t] = 0.0
-                cash += cash_lib
-
-                for t in dias_cura:
-                    if dias_cura[t] is not None:
-                        if regimes.get(t, 'Verde') not in stop_regimes:
-                            dias_cura[t] += 1
-                for t, rgm in regimes.items():
-                    dias_verde[t] = (dias_verde.get(t, 0) + 1) if rgm == 'Verde' else 0
-
-                elegiveis = [
-                    t for t, rgm in regimes.items()
-                    if t in ativos_dia
-                    and rgm == 'Verde'
-                    and (dias_cura.get(t) is None or dias_cura[t] >= self.cure_days)
-                    and dias_verde.get(t, 0) >= 15
-                ]
-                if cash > 0.01 and elegiveis:
-                    aporte = cash / len(elegiveis)
-                    for t in elegiveis:
-                        capital[t] = capital.get(t, 0.0) + aporte * (1.0 - self.transaction_cost)
-                        dias_cura[t] = None
-                    cash = 0.0
-
-            history.append(sum(capital.values()) + cash)
-
-        return pd.Series(history, name='equity')
-
     def run(
         self,
         initial_capital: float = 1_000_000.0,
         stop_mode: str = 'Vermelho',
     ) -> pd.DataFrame:
         '''
-        Executa a grade completa de pesos e retorna DataFrame com metricas.
+        Executa a grade completa de pesos usando o motor oficial do BacktestFinanceiro.
 
         Parametros
         ----------
@@ -214,8 +140,15 @@ class EnsembleSensitivity:
 
         for w_hmm in pesos:
             logger.info(f'  Testando w_HMM={w_hmm:.2f} / w_KMeans={1-w_hmm:.2f} ...')
-            df_w = self._build_score(self.df_base, w_hmm=w_hmm)
-            equity = self._simulate_portfolio_simple(df_w, stop_regimes=stop_regimes, initial_capital=initial_capital)
+            df_w = self._build_score(self._bt.df, w_hmm=w_hmm)
+            self._bt.df['Cluster_Ensemble'] = df_w['Cluster_Ensemble'].values
+            equity, _ = self._bt.simulate_single_strategy(
+                cluster_col='Cluster_Ensemble',
+                stop_regimes=stop_regimes,
+                initial_capital=initial_capital,
+                cure_days=self.cure_days,
+                transaction_cost=self.transaction_cost,
+            )
             metrics = self._compute_metrics(equity)
             resultados.append({'w_HMM': w_hmm, 'w_KMeans': round(1 - w_hmm, 2), **metrics})
 
@@ -253,10 +186,7 @@ class EnsembleSensitivity:
                 pass  # Removidas as anotacoes para deixar o grafico puro
 
         plt.tight_layout()
-        # Salva no diretorio de graficos do projeto, se existir
-        out_dir = os.path.join(os.path.dirname(__file__), '..', '..', '..', '..', 'graficos')
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, f'sensitivity_ensemble_{stop_mode.lower()}.png')
+        out_path = str(graficos_dir() / f'sensitivity_ensemble_{stop_mode.lower()}.png')
         plt.savefig(out_path, dpi=180, bbox_inches='tight')
         plt.close()
         logger.info(f'Grafico de sensibilidade salvo em {out_path}')

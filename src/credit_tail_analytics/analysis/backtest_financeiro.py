@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-from typing import Dict
+from typing import Dict, List, Tuple
 from credit_tail_analytics.utils import dados_dir, graficos_dir
 import warnings
 
@@ -141,19 +141,52 @@ class BacktestFinanceiro:
                 
         self.df['Valor_Evento'] = self.df['Valor_Evento'].fillna(0.0)
 
-        # Retorno total diário (Mark-to-Market + Evento)
+        # Retorno total diário (Mark-to-Market + Evento) com filtro causal de erros grosseiros de PU
         if 'PU' not in self.df.columns:
             logger.warning("Coluna PU não encontrada. Retornos não poderão ser calculados.")
             self.df['PU'] = 1000.0
             self.df['Retorno_Total'] = 0.0
         else:
-            self.df['PU_Prev'] = self.df.groupby('Ticker')['PU'].shift(1)
-            self.df['Retorno_Total'] = np.where(
-                self.df['PU_Prev'].isna(),
+            pu_vals = self.df['PU'].values
+            ev_vals = self.df['Valor_Evento'].values
+            tickers_arr = self.df['Ticker'].values
+            pu_clean = np.empty(len(self.df), dtype=float)
+            prev_ticker = None
+            last_valid_pu = np.nan
+
+            for idx_row in range(len(self.df)):
+                tk = tickers_arr[idx_row]
+                pu = pu_vals[idx_row]
+                ev = ev_vals[idx_row]
+
+                if tk != prev_ticker:
+                    prev_ticker = tk
+                    last_valid_pu = pu if (pd.notna(pu) and pu > 0.0) else np.nan
+                    pu_clean[idx_row] = last_valid_pu
+                    continue
+
+                if pd.isna(pu) or pu <= 0.0:
+                    pu_clean[idx_row] = last_valid_pu
+                    continue
+
+                if pd.notna(last_valid_pu) and last_valid_pu > 0.0:
+                    is_spike_up = (pu / last_valid_pu) > 3.0
+                    is_decimal_drop = (last_valid_pu > 200.0) and (pu < 5.0) and (ev == 0.0)
+                    if is_spike_up or is_decimal_drop:
+                        pu_clean[idx_row] = last_valid_pu
+                        continue
+
+                last_valid_pu = pu
+                pu_clean[idx_row] = pu
+
+            self.df['PU_Clean'] = pu_clean
+            self.df['PU_Prev'] = self.df.groupby('Ticker')['PU_Clean'].shift(1)
+            ret_raw = np.where(
+                self.df['PU_Prev'].isna() | (self.df['PU_Prev'] <= 0.0),
                 0.0,
-                (self.df['PU'] + self.df['Valor_Evento']) / self.df['PU_Prev'] - 1.0
+                (self.df['PU_Clean'] + self.df['Valor_Evento']) / self.df['PU_Prev'] - 1.0
             )
-            self.df['Retorno_Total'] = self.df['Retorno_Total'].fillna(0.0)
+            self.df['Retorno_Total'] = np.clip(np.nan_to_num(ret_raw, nan=0.0), -0.99, None)
 
         # Cluster_Ensemble a partir do Credit_Tail_Risk_Score
         if 'Credit_Tail_Risk_Score' in self.df.columns:
@@ -207,6 +240,111 @@ class BacktestFinanceiro:
             plt.savefig(str(out_path), dpi=150)
             plt.close()
 
+    def simulate_single_strategy(
+        self,
+        cluster_col: str,
+        stop_regimes: List[str],
+        initial_capital: float = 1_000_000.0,
+        cure_days: int = 180,
+        transaction_cost: float = 0.005,
+        meses_payback: int = 3,
+    ) -> Tuple[pd.Series, int]:
+        """
+        Executa simulação completa para uma única estratégia tática, incluindo
+        eventos financeiros, vencimentos, CDI diário real e filtro de payback.
+        Retorna (curva de patrimônio indexada por Data, número de operações).
+        """
+        tickers      = self.df['Ticker'].unique()
+        datas_unicas = sorted(self.df['Data'].unique())
+        capital      = {t: 0.0 for t in tickers}
+        cash         = 0.0
+        dias_cura    = {t: None for t in tickers}
+        dias_verde   = {t: 0 for t in tickers}
+        history      = []
+        n_operations = 0
+        is_first_day = True
+        limite_spread = (transaction_cost * (12.0 / meses_payback)) * 100.0
+
+        for current_date, group in self.df.groupby('Data'):
+            curr_ts  = pd.Timestamp(current_date)
+            cdi_dia  = self._get_cdi_diario(curr_ts)
+            retornos = dict(zip(group['Ticker'], group['Retorno_Total']))
+            regimes  = dict(zip(group['Ticker'], group[cluster_col]))
+            taxas    = dict(zip(group['Ticker'], group['Taxa_Ativo'])) if 'Taxa_Ativo' in group.columns else {}
+
+            # 0. Liquidação por vencimento
+            for t in list(capital.keys()):
+                if capital[t] > 0 and t in self.vencimentos:
+                    if curr_ts >= self.vencimentos[t]:
+                        cash += capital[t]
+                        capital[t] = 0.0
+                        dias_cura[t] = None
+                        dias_verde[t] = 0
+
+            # 1. Mark-to-Market dos ativos alocados
+            for t in capital:
+                if t in retornos and capital[t] > 0:
+                    capital[t] *= (1.0 + retornos[t])
+
+            # 2. Caixa rende CDI real
+            cash *= (1.0 + cdi_dia)
+
+            ativos_dia = group['Ticker'].tolist()
+            ativos_vigentes = [t for t in ativos_dia if t not in self.vencimentos or curr_ts < self.vencimentos[t]]
+
+            if is_first_day:
+                if ativos_vigentes:
+                    aporte = initial_capital / len(ativos_vigentes)
+                    for t in ativos_vigentes:
+                        capital[t] += aporte * (1.0 - transaction_cost)
+                        n_operations += 1
+                    cash = 0.0
+                is_first_day = False
+            else:
+                # 3. Stop (Venda) — regime Vermelho/Amarelo
+                cash_liberado = 0.0
+                for t, rgm in regimes.items():
+                    if rgm in stop_regimes and capital[t] > 0:
+                        dias_cura[t] = 0
+                        cash_liberado += capital[t] * (1.0 - transaction_cost)
+                        capital[t] = 0.0
+                        n_operations += 1
+
+                # Atualiza dias de cura para todos os ativos
+                for t in dias_cura:
+                    if dias_cura[t] is not None:
+                        if t not in regimes or regimes[t] not in stop_regimes:
+                            dias_cura[t] += 1
+
+                # Atualiza inércia de dias verdes
+                for t, rgm in regimes.items():
+                    if rgm == 'Verde':
+                        dias_verde[t] += 1
+                    else:
+                        dias_verde[t] = 0
+
+                cash += cash_liberado
+
+                # 4. Reaplicação (Compra) — regime Verde após quarentena
+                elegiveis = []
+                for t, rgm in regimes.items():
+                    if t in ativos_vigentes and rgm == 'Verde' and (dias_cura[t] is None or dias_cura[t] >= cure_days):
+                        if dias_verde[t] >= 15:
+                            taxa = taxas.get(t, 0.0)
+                            if pd.notna(taxa) and taxa >= limite_spread:
+                                elegiveis.append(t)
+                if cash > 0.01 and elegiveis:
+                    aporte = cash / len(elegiveis)
+                    for t in elegiveis:
+                        capital[t] += aporte * (1.0 - transaction_cost)
+                        dias_cura[t] = None
+                        n_operations += 1
+                    cash = 0.0
+
+            history.append(sum(capital.values()) + cash)
+
+        return pd.Series(history, index=datas_unicas, name=cluster_col), n_operations
+
     # ------------------------------------------------------------------
     # Simulação de Portfólio
     # ------------------------------------------------------------------
@@ -247,6 +385,7 @@ class BacktestFinanceiro:
         capital_bnh  = {t: 0.0 for t in tickers}
         cash_bnh     = initial_capital
         history_bnh  = []
+        ops_bnh      = 0
         is_first_day = True
 
         for current_date, group in self.df.groupby('Data'):
@@ -278,6 +417,7 @@ class BacktestFinanceiro:
                     aporte = cash_bnh / len(ativos_elegiveis)
                     for t in ativos_elegiveis:
                         capital_bnh[t] += aporte * (1.0 - transaction_cost)
+                        ops_bnh += 1
                     cash_bnh = 0.0
                 is_first_day = False
             else:
@@ -286,11 +426,13 @@ class BacktestFinanceiro:
                     aporte = cash_bnh / len(ativos_elegiveis)
                     for t in ativos_elegiveis:
                         capital_bnh[t] += aporte * (1.0 - transaction_cost)
+                        ops_bnh += 1
                     cash_bnh = 0.0
 
             history_bnh.append(sum(capital_bnh.values()) + cash_bnh)
 
         df_pnl['BnH_Cum'] = history_bnh
+        self.operation_counts: Dict[str, int] = {'BnH': ops_bnh}
 
         # ---------------------------------------------------------------
         # Alocadores táticos — CDI real no caixa
@@ -310,90 +452,16 @@ class BacktestFinanceiro:
             if col not in self.df.columns:
                 continue
 
-            capital      = {t: 0.0 for t in tickers}
-            cash         = 0.0
-            dias_cura    = {t: None for t in tickers}
-            dias_verde   = {t: 0 for t in tickers}
-            history      = []
-            is_first_day = True
-
-            for current_date, group in self.df.groupby('Data'):
-                curr_ts  = pd.Timestamp(current_date)
-                cdi_dia  = self._get_cdi_diario(curr_ts)
-                retornos = dict(zip(group['Ticker'], group['Retorno_Total']))
-                regimes  = dict(zip(group['Ticker'], group[col]))
-                taxas    = dict(zip(group['Ticker'], group['Taxa_Ativo'])) if 'Taxa_Ativo' in group.columns else {}
-
-                # 0. Liquidação por vencimento
-                for t in list(capital.keys()):
-                    if capital[t] > 0 and t in self.vencimentos:
-                        if curr_ts >= self.vencimentos[t]:
-                            cash += capital[t]
-                            capital[t] = 0.0
-                            dias_cura[t] = None
-                            dias_verde[t] = 0
-
-                # 1. Mark-to-Market dos ativos alocados
-                for t in capital:
-                    if t in retornos and capital[t] > 0:
-                        capital[t] *= (1.0 + retornos[t])
-
-                # 2. Caixa rende CDI real
-                cash *= (1.0 + cdi_dia)
-
-                ativos_dia = group['Ticker'].tolist()
-                ativos_vigentes = [t for t in ativos_dia if t not in self.vencimentos or curr_ts < self.vencimentos[t]]
-
-                if is_first_day:
-                    if ativos_vigentes:
-                        aporte = initial_capital / len(ativos_vigentes)
-                        for t in ativos_vigentes:
-                            capital[t] += aporte * (1.0 - transaction_cost)
-                        cash = 0.0
-                    is_first_day = False
-                else:
-                    # 3. Stop (Venda) — regime Vermelho/Amarelo
-                    cash_liberado = 0.0
-                    for t, rgm in regimes.items():
-                        if rgm in stop_regimes and capital[t] > 0:
-                            dias_cura[t] = 0
-                            cash_liberado += capital[t] * (1.0 - transaction_cost)
-                            capital[t] = 0.0
-                    
-                    # Atualiza dias de cura para todos os ativos
-                    for t in dias_cura:
-                        if dias_cura[t] is not None:
-                            if t not in regimes or regimes[t] not in stop_regimes:
-                                dias_cura[t] += 1
-
-                    # Atualiza inércia de dias verdes
-                    for t, rgm in regimes.items():
-                        if rgm == 'Verde':
-                            dias_verde[t] += 1
-                        else:
-                            dias_verde[t] = 0
-                                
-                    cash += cash_liberado
-
-                    # 4. Reaplicação (Compra) — regime Verde após quarentena
-                    limite_spread = (transaction_cost * (12.0 / meses_payback)) * 100.0
-                    elegiveis = []
-                    for t, rgm in regimes.items():
-                        if t in ativos_vigentes and rgm == 'Verde' and (dias_cura[t] is None or dias_cura[t] >= cure_days):
-                            if dias_verde[t] >= 15:
-                                taxa = taxas.get(t, 0.0)
-                                if pd.notna(taxa) and taxa >= limite_spread:
-                                    elegiveis.append(t)
-                    if cash > 0.01 and elegiveis:
-                        aporte = cash / len(elegiveis)
-                        for t in elegiveis:
-                            capital[t] += aporte * (1.0 - transaction_cost)
-                            dias_cura[t] = None  # zera quarentena ao reentrar
-                        cash = 0.0
-
-                history.append(sum(capital.values()) + cash)
-
-            df_pnl[f'{config_name}_Cum'] = history
+            equity_series, n_ops = self.simulate_single_strategy(
+                cluster_col=col,
+                stop_regimes=stop_regimes,
+                initial_capital=initial_capital,
+                cure_days=cure_days,
+                transaction_cost=transaction_cost,
+                meses_payback=meses_payback,
+            )
+            df_pnl[f'{config_name}_Cum'] = equity_series.values
+            self.operation_counts[config_name] = n_ops
 
         # ---------------------------------------------------------------
         # Gráfico das curvas de PnL
