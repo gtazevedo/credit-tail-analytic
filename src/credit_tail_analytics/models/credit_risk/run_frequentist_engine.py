@@ -27,6 +27,7 @@ def run_frequentist_pipeline(
     split_date:     str = '2023-01-01',
     auto_feature_selection: bool = True,
     save_egarch:    bool = True,
+    use_cache:      bool = False,
 ):
     """
     Orquestrador Frequentist: Ingestão, Merge com Cadastro e Execução do Motor de Risco.
@@ -130,6 +131,7 @@ def run_frequentist_pipeline(
             features=features,
             filter_low_liquidity=filter_low_liquidity,
             save_egarch=save_egarch,
+            use_cache=use_cache,
             split_date=split_date,
         )
 

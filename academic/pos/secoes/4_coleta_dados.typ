@@ -49,6 +49,8 @@ A base consolidada unifica registros de negociação, cadastro e macroeconômico
       [`delta_spread`], [Primeira diferença do spread de crédito diário], [Float],
       [`taxa_prazo`], [Spread anualizado ajustado pelo logaritmo do prazo útil], [Float]
     )
+    #v(2pt)
+    #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor com base em dados da ANBIMA, Debentures.com.br e BACEN (2026).])
   ],
   caption: [Dicionário de Atributos da Base Consolidada de Negociação de Debêntures.]
 ) <tab_dicionario_dados>

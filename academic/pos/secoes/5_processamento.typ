@@ -10,7 +10,7 @@ sem negócios em 95% ou mais dos pregões _In-Sample_, prevenindo distorções n
 
 == Harmonização de Taxas e Engenharia de Atributos <subcap_processamento>
 
-A base abrange debêntures atreladas a percentual do CDI, DI+ e IPCA+. Em títulos a percentual do CDI, a taxa foi convertida em spread equivalente anual sobre a taxa livre de risco ($S_t$). Em contratos IPCA+ e DI+, a taxa contratual corresponde diretamente ao prêmio bruto ($S_t = "Taxa"_t$). A partir do spread harmonizado, calcularam-se a primeira diferença ($Delta S_t = S_t - S_(t-1)$), a taxa ajustada ao prazo ($S_t / ln(max("DU", 2))$), a amplitude diária ($S_"range" = "Taxa"_"max" - "Taxa"_"min"$), a assimetria intraday ($S_"skew"$) e o Z-Score causal móvel de 60 dias, detalhados na Subseção @subcap_implementacao_preprocessor.
+A base abrange debêntures atreladas a percentual do CDI, DI+ e IPCA+. Em títulos a percentual do CDI, a taxa foi convertida em spread equivalente anual sobre a taxa livre de risco ($S_t$). Em contratos IPCA+ e DI+, a taxa contratual corresponde diretamente ao prêmio bruto ($S_t = "Taxa"_t$). A partir do spread harmonizado, calcularam-se a primeira diferença ($Delta S_t = S_t - S_(t-1)$), a taxa ajustada ao prazo ($S_t / ln(max("DU", 2))$), a amplitude diária ($S_"range" = "Taxa"_"max" - "Taxa"_"min"$), a assimetria intraday ($S_"skew"$) e o Z-Score causais móveis de 60 dias, detalhados na @subcap_implementacao_preprocessor.
 
 == Tratamento de Discrepâncias e Normalização
 

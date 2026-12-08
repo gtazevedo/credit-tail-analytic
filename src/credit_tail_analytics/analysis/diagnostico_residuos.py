@@ -131,7 +131,7 @@ def run_diagnostico_campeao(n_ativos=500, filter_low_liquidity=True, split_date=
     
     for bar in bars:
         yval = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width()/2, yval + 2, f"{yval:.1f}%", ha='center', va='bottom', fontweight='bold', fontsize=12)
+        ax.text(bar.get_x() + bar.get_width()/2, yval + 2, f"{yval:.1f}%".replace('.', ','), ha='center', va='bottom', fontweight='bold', fontsize=12)
         
     plt.tight_layout()
     out_path = graficos_dir() / f'diagnostico_residuos_egarch_n{len(df_res)}.png'

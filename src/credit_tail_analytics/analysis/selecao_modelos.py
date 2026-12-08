@@ -388,16 +388,20 @@ def run_validador_econometrico(
            width, label='Rank Médio BIC', color='#e07b54')
 
     for i, v in enumerate(df_plot['Win_Rate_AIC_%']):
+        y_top = max(df_plot['Rank_Medio_AIC'].iloc[i], df_plot['Rank_Medio_BIC'].iloc[i])
+        v_fmt = f"{v:.1f}".replace('.', ',')
         ax.text(
-            i - width / 2, df_plot['Rank_Medio_AIC'].iloc[i] + 0.1,
-            f"{v:.1f}%\nWins",
-            ha='center', va='bottom', fontsize=8, fontweight='bold', color='#1a3a5c'
+            i, y_top + 0.35,
+            f"{v_fmt}%\nWins",
+            ha='center', va='bottom', fontsize=7, fontweight='bold', color='#1a3a5c'
         )
 
+    ax.set_ylim(0, max(df_plot['Rank_Medio_AIC'].max(), df_plot['Rank_Medio_BIC'].max()) + 3.0)
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}".replace('.', ',')))
     ax.set_ylabel('Posição Média no Ranking (1 = Melhor)')
     ax.set_title(
         f'Torneio GARCH: Ranking Médio dos Modelos ({n_ativos} Ativos)\n'
-        f'Período de Teste (< {split_date})'
+        f'Período de Treino (In-Sample, < {split_date})'
         + (' — Faixa 3 ANBIMA Excluída' if filter_low_liquidity else '')
     )
     ax.set_xticks(x)

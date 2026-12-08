@@ -413,8 +413,11 @@ class BacktestFinanceiro:
                 ax.plot(df_pnl.index, df_pnl[col], label=label, color=cor,
                         linestyle=ls, linewidth=lw, alpha=0.9)
 
+        from matplotlib.ticker import FuncFormatter
         ax.set_title('Simulação de Portfólio — CDI Real, Reinvestimento de Eventos e Stop Loss')
-        ax.set_ylabel('Patrimônio (BRL)')
+        ax.set_ylabel('Patrimônio (R$ milhões)')
+        ax.set_xlabel('Data')
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v/1e6:.2f}".replace('.', ',')))
         ax.grid(True, alpha=0.3)
         ax.legend()
         plt.tight_layout()
@@ -655,9 +658,10 @@ class BacktestFinanceiro:
         self, df_boot: pd.DataFrame, alpha: float = 0.05
     ) -> None:
         """Gera forest plot das diferenças de retorno vs benchmark com IC 95%."""
+        from matplotlib.ticker import FuncFormatter
         df_plot = df_boot.copy().sort_values('Diferenca_Obs_%aa', ascending=True)
 
-        fig, ax = plt.subplots(figsize=(9, max(4, len(df_plot) * 0.55)))
+        fig, ax = plt.subplots(figsize=(10, max(4.5, len(df_plot) * 0.6)))
 
         cores = ['#27ae60' if sig else '#e74c3c' for sig in df_plot['Significativo']]
         y_pos = np.arange(len(df_plot))
@@ -681,29 +685,36 @@ class BacktestFinanceiro:
         # Linha de referência H0 = 0
         ax.axvline(x=0, color='black', linewidth=1.5, linestyle='--', label='H0: Diferença = 0')
 
-        # Rótulos de p-valor
+        # Rótulos de p-valor com vírgula decimal
         for i, (_, row) in enumerate(df_plot.iterrows()):
-            label = f"p={row['p_valor']:.3f}" + (" *" if row['Significativo'] else "")
+            p_fmt = f"{row['p_valor']:.3f}".replace('.', ',')
+            label = f"p={p_fmt}" + (" *" if row['Significativo'] else "")
             ax.text(
-                row['IC_95_Superior_%aa'] + 0.05,
-                i, label, va='center', fontsize=8,
+                row['IC_95_Superior_%aa'] + 0.12,
+                i, label, va='center', fontsize=9,
                 color='#27ae60' if row['Significativo'] else '#e74c3c'
             )
 
+        x_min = min(float(df_plot['IC_95_Inferior_%aa'].min()), 0.0)
+        x_max = max(float(df_plot['IC_95_Superior_%aa'].max()), 0.0)
+        ax.set_xlim(x_min - 0.6, x_max + 2.2)
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.1f}".replace('.', ',') if abs(x % 1) > 1e-6 else f"{int(round(x))}"))
+
         ax.set_yticks(y_pos)
-        ax.set_yticklabels(df_plot['Estrategia'], fontsize=9)
-        ax.set_xlabel('Diferença de Retorno vs Buy-and-Hold (%aa)')
+        ax.set_yticklabels(df_plot['Estrategia'], fontsize=9.5)
+        ax.set_xlabel('Diferença de Retorno vs Buy-and-Hold (% a.a.)')
+        alpha_fmt = f"{alpha:.2f}".replace('.', ',')
         ax.set_title(
-            f'Significância Estatística — Block Bootstrap (n=10.000, α={alpha})\n'
-            f'Verde = Rejeita H0 (p < {alpha}) | Vermelho = Não Rejeita H0',
-            fontsize=10
+            f'Significância Estatística — Block Bootstrap (n=10.000, α={alpha_fmt})\n'
+            f'Verde = Rejeita H0 (p < {alpha_fmt}) | Vermelho = Não Rejeita H0',
+            fontsize=10.5
         )
         ax.grid(axis='x', alpha=0.3)
         ax.legend(loc='lower right', fontsize=9)
         plt.tight_layout()
 
         out_path = graficos_dir() / 'bootstrap_significance.png'
-        plt.savefig(str(out_path), dpi=180, bbox_inches='tight')
+        plt.savefig(str(out_path), dpi=220, bbox_inches='tight')
         plt.close()
         logger.info(f"Forest plot do bootstrap salvo em {out_path}")
 

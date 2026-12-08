@@ -2,7 +2,7 @@
   titulo: "",
   autor: "Guilherme Tolotti Azevedo",
   ano: "2026",
-  mes: "Outubro",
+  mes: "Novembro",
   local: "Belo Horizonte",
   body
 ) = {
@@ -27,6 +27,8 @@
 
   // Espaçamentos verticais para figuras, tabelas e equações em relatório técnico
   show figure: set block(spacing: 0.7em)
+  show figure.where(kind: table): set figure.caption(position: top)
+  show figure.where(kind: image): set figure.caption(position: top)
   show math.equation.where(block: true): set block(spacing: 0.5em)
 
   // 1. CAPA OFICIAL PUC MINAS
@@ -74,14 +76,15 @@
 
   // 3. SUMÁRIO (Filtro oficial PUC Minas: Seções 1 a 12 e subseções da Seção 8)
   show outline.entry: it => {
+    let prefix = box(width: 2.3em, it.prefix())
     if it.level == 1 {
       v(7pt, weak: true)
-      strong(it)
+      strong(link(it.element.location(), it.indented(prefix, it.inner())))
     } else if it.level == 2 {
       context {
         let h_nums = counter(heading).at(it.element.location())
         if h_nums.at(0, default: 0) == 8 {
-          it
+          pad(left: 1.5em, link(it.element.location(), it.indented(prefix, it.inner())))
         }
       }
     }
@@ -139,15 +142,16 @@
     text(size: 10pt, it)
   }
 
-  // Blocos de código em tamanho 8.5pt com quebra limpa
-  show raw: set text(size: 8.5pt, font: ("Consolas", "Courier New"))
+  // Blocos de código em tamanho 8.5pt com quebra limpa e operadores nítidos
+  set raw(theme: none)
+  show raw: set text(size: 8.5pt, font: ("DejaVu Sans Mono", "Courier New", "Consolas"), fill: luma(20))
   show raw.where(block: true): it => block(
     fill: luma(248),
     inset: 6pt,
     radius: 3pt,
     width: 100%,
     breakable: false,
-    stroke: 0.5pt + luma(220),
+    stroke: 0.5pt + luma(210),
     it
   )
 

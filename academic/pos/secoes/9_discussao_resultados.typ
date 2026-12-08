@@ -29,6 +29,8 @@ apresenta as taxas de aprovação empíricas e a sensibilidade do teste conjunto
       [Pré-Fixado], [1], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)],
       [*Total Consolidado*], [*663*], [*217 (32,7%)*], [*584 (88,1%)*], [*232 (34,9%)*], [*260 (39,2%)*], [*323 (48,7%)*]
     )
+    #v(2pt)
+    #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Validação de Cauda: Não-Rejeição de Kupiec e Christoffersen no Out-of-Sample (2023–2026).]
 ) <tab_validacao_cauda>
@@ -71,8 +73,10 @@ execução tática orientada pela diretriz de quarentena de 180 dias úteis.
       [Casas Bahia], [RE], [56,1%], [F], [F], [F], [F], [F], [F],
       [Pão de Açúcar], [RE], [190,7%], [129 (AT)], [2 (AN)], [2 (AN)], [164 (AN)], [180 (AN)], [180 (AN)]
     )
+    #v(2pt)
+    #align(left, text(size: 8.5pt)[Nota: RJ/RE = Rec. Jud./Extrajud.; RP = Reperf.; WV = Waiver; AN = Antecipado; AT = Atraso; F = Falhou. \ Fonte: Elaborado pelo autor (2026).])
   ],
-  caption: [Resumo Comparativo de Lead Time em Eventos Corporativos. *Nota*: RJ/RE = Rec. Jud./Extrajud.; RP = Reperf.; WV = Waiver; AN = Antecipado; AT = Atraso; F = Falhou.]
+  caption: [Resumo Comparativo de Lead Time em Eventos Corporativos.]
 ) <tab_lead_time_consolidado>
 
 Os resultados da @tab_lead_time_consolidado evidenciam diferentes comportamentos dos modelos conforme a velocidade de alteração no prêmio de risco do emissor. Em casos de perda progressiva de solvência, 
@@ -89,7 +93,9 @@ a atualização das probabilidades dos modelos, confirmando que a eficácia da a
 Os resultados do backtest financeiro evidenciaram um contraste entre a rapidez na detecção de eventos e o retorno líquido acumulado (Accuracy-Profitability Paradox). A @fig_backtest_pnl exibe a evolução patrimonial e a @tab_metricas_backtest consolida as métricas de desempenho.
 
 #figure(
-  image("../imagens/backtest_pnl_portfolio.png", width: 50%),
+  [#image("../imagens/backtest_pnl_portfolio.png", width: 50%)
+    #v(2pt)
+    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Curva de Retorno Acumulado das Estratégias no Backtest Out-of-Sample.]
 ) <fig_backtest_pnl>
 
@@ -110,6 +116,8 @@ Os resultados do backtest financeiro evidenciaram um contraste entre a rapidez n
       [Ensemble], [16,37%], [4,45%], [4,68%], [-4,00%], [1,111],
       [Ensemble (Vende Amarelo)], [17,58%], [4,76%], [4,70%], [-4,12%], [1,156]
     )
+    #v(2pt)
+    #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Métricas de Risco-Retorno do Backtest Financeiro.]
 ) <tab_metricas_backtest>
@@ -124,7 +132,9 @@ Para testar a hipótese nula de igualdade de retorno em relação ao _Buy-and-Ho
 reamostragens e comprimento médio de bloco de 20 dias úteis, dimensionado para preservar a dependência serial dos retornos diários. A @fig_bootstrap apresenta as distribuições empíricas de retorno excedente obtidas na simulação.
 
 #figure(
-  image("../imagens/bootstrap_significance.png", width: 36%),
+  [#image("../imagens/bootstrap_significance.png", width: 78%)
+    #v(2pt)
+    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Distribuição do Retorno Excedente das Estratégias via Block Bootstrap.]
 ) <fig_bootstrap>
 

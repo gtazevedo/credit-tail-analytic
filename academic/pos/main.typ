@@ -4,7 +4,7 @@
   titulo: "Modelagem de Risco de Cauda no Mercado de Crédito Privado: Uma Abordagem Híbrida via EGARCH-t e Modelos Ocultos de Markov",
   autor: "Guilherme Tolotti Azevedo",
   ano: "2026",
-  mes: "Outubro",
+  mes: "Novembro",
   local: "Belo Horizonte"
 )
 

@@ -40,6 +40,7 @@ class CreditRiskEngine:
         features: Optional[List[str]] = None,
         filter_low_liquidity: bool = True,
         save_egarch: bool = False,
+        use_cache: bool = False,
         split_date: str = '2023-01-01',
         individual_scaling: bool = True,
     ) -> None:
@@ -52,7 +53,7 @@ class CreditRiskEngine:
             filter_low_liquidity=filter_low_liquidity,
             split_date=split_date
         )
-        self.volatility_estimator = VolatilityEstimator(save_egarch=save_egarch)
+        self.volatility_estimator = VolatilityEstimator(save_egarch=save_egarch, use_cache=use_cache)
         self.regime_classifier = RegimeClassifier(individual_scaling=individual_scaling)
         
         # O processamento inicial e feature engineering acontecem no init para preservar comportamento

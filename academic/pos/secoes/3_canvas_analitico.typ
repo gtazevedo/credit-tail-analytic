@@ -14,11 +14,10 @@ as técnicas estatísticas aplicadas e os resultados esperados.
   height: 4.2cm,
   fill: rgb(250, 252, 255),
   [
-    #text(size: 8.5pt, weight: "bold", fill: rgb(15, 45, 95))[#title] \
-    #v(4pt)
+    #block(below: 4pt, text(size: 8.5pt, weight: "bold", fill: rgb(15, 45, 95))[#title])
     #set text(size: 7.2pt)
-    #set par(leading: 0.45em, justify: true, first-line-indent: 0pt)
-    #content
+    #set par(leading: 0.45em, justify: false, first-line-indent: 0pt)
+    #align(top + left)[#content]
   ]
 )
 
@@ -26,6 +25,7 @@ as técnicas estatísticas aplicadas e os resultados esperados.
   columns: (1fr, 1fr, 1fr),
   column-gutter: 6pt,
   row-gutter: 5pt,
+  align: top + left,
   
   card("1. Problema de Negócio", [
     Baixa liquidez e assimetria de retornos no mercado secundário de debêntures. Modelos tradicionais de risco (GARCH contínuo e VaR paramétrico) têm baixa aderência diante de saltos discretos e deságios acentuados em eventos de cauda.

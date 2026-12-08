@@ -100,7 +100,7 @@ def plot_elbow_silhouette(
     # Figura 1: Elbow + Silhouette lado a lado
     # ---------------------------------------------------------------
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
-    titulo_base = 'Validacao do Numero de Clusters (k)'
+    titulo_base = 'Validação do Número de Clusters (k)'
     if title_suffix:
         titulo_base += f' — {title_suffix}'
     fig.suptitle(titulo_base, fontsize=13, fontweight='bold')
@@ -109,10 +109,11 @@ def plot_elbow_silhouette(
     ax1.plot(ks, inertias, 'o-', color='steelblue', linewidth=2, markersize=8)
     ax1.axvline(x=k_chosen, color='firebrick', linestyle='--', linewidth=1.5,
                 label=f'k={k_chosen} (escolhido)')
-    ax1.set_xlabel('Numero de Clusters (k)')
-    ax1.set_ylabel('Inercia Total (Within-Cluster Sum of Squares)')
+    ax1.set_xlabel('Número de Clusters (k)')
+    ax1.set_ylabel('Inércia Total (Within-Cluster Sum of Squares)')
     ax1.set_title('Elbow Method')
     ax1.set_xticks(ks)
+    ax1.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.1e}".replace('.', ',')))
     ax1.legend()
     ax1.grid(alpha=0.3)
 
@@ -123,20 +124,22 @@ def plot_elbow_silhouette(
             abs((inertias[i] - inertias[i - 1]) / inertias[i - 1]) * 100
             for i in range(1, len(inertias))
         ]
-        ax1_b.bar(ks[1:], delta_pct, alpha=0.2, color='steelblue', width=0.4, label='Reducao (%)')
-        ax1_b.set_ylabel('Reducao de Inercia (%)', color='steelblue', alpha=0.7)
+        ax1_b.bar(ks[1:], delta_pct, alpha=0.2, color='steelblue', width=0.4, label='Redução (%)')
+        ax1_b.set_ylabel('Redução de Inércia (%)', color='steelblue', alpha=0.7)
         ax1_b.tick_params(axis='y', labelcolor='steelblue')
 
     # Silhouette Score medio
+    from matplotlib.ticker import FuncFormatter
     ax2.plot(ks, silhouette_medias, 's-', color='darkgreen', linewidth=2, markersize=8)
     ax2.axvline(x=k_chosen, color='firebrick', linestyle='--', linewidth=1.5,
                 label=f'k={k_chosen} (escolhido)')
     idx_best_sil = int(np.nanargmax(silhouette_medias))
     ax2.scatter([ks[idx_best_sil]], [silhouette_medias[idx_best_sil]],
                 color='gold', s=150, zorder=5, edgecolor='black', label=f'Melhor k={ks[idx_best_sil]}')
-    ax2.set_xlabel('Numero de Clusters (k)')
-    ax2.set_ylabel('Silhouette Score Medio')
+    ax2.set_xlabel('Número de Clusters (k)')
+    ax2.set_ylabel('Silhouette Score Médio')
     ax2.set_title('Silhouette Score por k')
+    ax2.yaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.4f}".replace('.', ',')))
     ax2.set_xticks(ks)
     ax2.legend()
     ax2.grid(alpha=0.3)
@@ -187,7 +190,7 @@ def plot_elbow_silhouette(
 
     sil_media = np.nanmean(silhouette_medias)
     ax3.axvline(x=sil_media, color='firebrick', linestyle='--',
-                label=f'Score Medio = {sil_media:.3f}')
+                label=f'Score Médio = {sil_media:.3f}'.replace('.', ','))
     ax3.set_xlabel('Coeficiente de Silhouette')
     ax3.set_ylabel('Cluster')
     ax3.set_title(f'Silhouette por Amostra — k={k_chosen}' + (f' ({title_suffix})' if title_suffix else ''))

@@ -14,7 +14,7 @@ O fluxo de atividades compreende etapas sequenciais integradas, desde a ingestã
 #import "@preview/diagraph:0.3.2": raw-render
 
 #figure(
-  pad(bottom: 0.2em,
+  [#pad(bottom: 0.2em,
     raw-render(
 ```dot
 digraph G {
@@ -131,7 +131,10 @@ digraph G {
 }
 ```
     )
-  ),
+  )
+    #v(2pt)
+    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]
+  ],
   caption: [Diagrama do Fluxo de Atividades do Pipeline de Risco e Backtest.]
 ) <fig_pipeline_fluxo>
 

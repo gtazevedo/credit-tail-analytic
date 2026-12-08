@@ -10,8 +10,9 @@ from tqdm import tqdm
 logger = logging.getLogger(__name__)
 
 class VolatilityEstimator:
-    def __init__(self, save_egarch: bool = False):
+    def __init__(self, save_egarch: bool = False, use_cache: bool = False):
         self.save_egarch = save_egarch
+        self.use_cache = use_cache
         self._volatility_built: bool = False
 
     def _egarch_var(
@@ -45,7 +46,7 @@ class VolatilityEstimator:
             ticker_str = group_df['Ticker'].iloc[0] if 'Ticker' in group_df.columns else 'UNKNOWN'
             cache_path = dados_dir() / 'egarch' / f"{ticker_str}_series.csv"
             
-            if cache_path.exists():
+            if self.use_cache and cache_path.exists():
                 df_cache = pd.read_csv(cache_path)
                 cond_vol = pd.Series(df_cache['Cond_Vol'].values, index=valid_idx)
                 var_99   = pd.Series(df_cache['VaR_99'].values, index=valid_idx)
@@ -149,10 +150,10 @@ class VolatilityEstimator:
             except Exception as e_sanity:
                 logger.debug(f"[EGARCH Sanidade] Falha no filtro: {e_sanity}")
             
-            # Preenche os NaNs (causados por invalid_mask ou gaps numéricos)
-            vol_series = vol_series.ffill().bfill()
-            var_series = var_series.ffill().bfill()
-            es_series  = es_series.ffill().bfill()
+            # Preenche os NaNs (causados por invalid_mask ou gaps numéricos) apenas para frente (estritamente causal)
+            vol_series = vol_series.ffill()
+            var_series = var_series.ffill()
+            es_series  = es_series.ffill()
 
         except Exception as e:
             logger.debug(f"Falha EGARCH: {e}")
@@ -202,6 +203,19 @@ class VolatilityEstimator:
         if self._volatility_built:
             logger.info("build_volatility_features() já foi executado — pulando (evita duplo EGARCH).")
             return df
+
+        if not self.use_cache and self.save_egarch:
+            cache_dir = dados_dir() / 'egarch'
+            if cache_dir.exists():
+                removed = 0
+                for f in cache_dir.glob('*_series.csv'):
+                    f.unlink(missing_ok=True)
+                    removed += 1
+                for f in cache_dir.glob('*_params.txt'):
+                    f.unlink(missing_ok=True)
+                    removed += 1
+                if removed > 0:
+                    logger.info(f"Cache EGARCH limpo antes do recálculo: {removed} arquivos removidos de {cache_dir}.")
             
         df = df.copy()
         df['Volatilidade_EGARCH'] = np.nan

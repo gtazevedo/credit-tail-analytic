@@ -225,9 +225,10 @@ class EnsembleSensitivity:
 
     def _plot_sensitivity(self, df_grade: pd.DataFrame, stop_mode: str) -> None:
         '''Gera grafico de barras com resultados da grade de sensibilidade.'''
+        from matplotlib.ticker import FuncFormatter
         fig, axes = plt.subplots(1, 3, figsize=(15, 5))
         fig.suptitle(
-            f'Analise de Sensibilidade dos Pesos do Ensemble - Modo: Vende {stop_mode}',
+            f'Análise de Sensibilidade dos Pesos do Ensemble — Modo: Vende {stop_mode}',
             fontsize=13, fontweight='bold'
         )
 
@@ -238,12 +239,13 @@ class EnsembleSensitivity:
         ]
 
         for ax, (col, label, cor) in zip(axes, metricas):
-            x_labels = [str(w) for w in df_grade['w_HMM']]
+            x_labels = [f"{w:.1f}".replace('.', ',') for w in df_grade['w_HMM']]
             vals = df_grade[col].values
             bars = ax.bar(x_labels, vals, color=cor, alpha=0.8, edgecolor='white')
             ax.set_xlabel('Peso HMM (w_HMM)')
             ax.set_ylabel(label)
             ax.set_title(label)
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}".replace('.', ',')))
             ax.tick_params(axis='x', rotation=45)
             ax.grid(axis='y', alpha=0.3)
 

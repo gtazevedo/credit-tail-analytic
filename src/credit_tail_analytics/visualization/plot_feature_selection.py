@@ -45,8 +45,10 @@ def plot_borda_ranking():
                 f"Borda: {row['Borda_Score']:.0f}", 
                 ha='right', va='center', color='white', fontweight='bold', fontsize=11)
         
-        # Texto secundário fora da barra (Métricas)
-        metrics_text = f"Silh: {row['Silhouette_Score']:.3f} | DBI: {row['Davies_Bouldin']:.3f}"
+        # Texto secundário fora da barra (Métricas com vírgula decimal)
+        sil_str = f"{row['Silhouette_Score']:.3f}".replace('.', ',')
+        dbi_str = f"{row['Davies_Bouldin']:.3f}".replace('.', ',')
+        metrics_text = f"Silh: {sil_str} | DBI: {dbi_str}"
         ax.text(width + 2, bar.get_y() + bar.get_height()/2, 
                 metrics_text, 
                 ha='left', va='center', color='black', fontsize=10)

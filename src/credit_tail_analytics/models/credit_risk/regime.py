@@ -3,7 +3,8 @@ import pandas as pd
 from sklearn.preprocessing import RobustScaler
 from sklearn.cluster import KMeans
 from hmmlearn.hmm import GaussianHMM
-from typing import Dict, List, Optional
+from scipy.special import logsumexp
+from typing import Dict, List, Optional, Tuple
 import logging
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,42 @@ class RegimeClassifier:
         sorted_ids  = np.argsort(risk_scores)
         label_names = ['Verde', 'Amarelo', 'Vermelho']
         return {int(sorted_ids[i]): label_names[i] for i in range(n_clusters)}
+
+    @staticmethod
+    def _causal_hmm_inference(hmm: GaussianHMM, X: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Inferência estritamente causal (filtering) para HMM em uma única passada O(T).
+        Em cada instante t, utiliza apenas o prefixo X_{1:t}, garantindo equivalência
+        exata com Viterbi/Forward-Backward em janela expansiva sem look-ahead bias.
+        """
+        n_obs = len(X)
+        n_states = hmm.n_components
+        if n_obs == 0:
+            return np.empty(0, dtype=int), np.empty((0, n_states), dtype=float)
+
+        log_lik = hmm._compute_log_likelihood(X)
+        log_start = np.log(np.clip(hmm.startprob_, 1e-300, 1.0))
+        log_trans = np.log(np.clip(hmm.transmat_, 1e-300, 1.0))
+
+        causal_states = np.empty(n_obs, dtype=int)
+        filtered_proba = np.empty((n_obs, n_states), dtype=float)
+
+        # t = 0: usa exclusivamente a observação inicial
+        log_alpha = log_start + log_lik[0]
+        filtered_proba[0] = np.exp(log_alpha - logsumexp(log_alpha))
+
+        delta = log_start + log_lik[0]
+        causal_states[0] = int(np.argmax(delta))
+
+        # t = 1..T-1: propagação estritamente para frente
+        for t in range(1, n_obs):
+            log_alpha = log_lik[t] + logsumexp(log_alpha[:, None] + log_trans, axis=0)
+            filtered_proba[t] = np.exp(log_alpha - logsumexp(log_alpha))
+
+            delta = log_lik[t] + np.max(delta[:, None] + log_trans, axis=0)
+            causal_states[t] = int(np.argmax(delta))
+
+        return causal_states, filtered_proba
 
     @staticmethod
     def _winsorize_group(
@@ -387,17 +424,14 @@ class RegimeClassifier:
                 continue
 
             n_oos_total = 0
-            for ticker, df_t_oos in val_grupo_df.sort_values(['Ticker', 'Data']).groupby('Ticker'):
-                result_base = df_t_oos[['Ticker', 'Data', 'Indexador_Grupo']].copy()
+            for ticker, df_t_full in val_grupo_df.sort_values(['Ticker', 'Data']).groupby('Ticker'):
+                result_base = df_t_full[['Ticker', 'Data', 'Indexador_Grupo']].copy()
 
-                df_t_is   = train_df[(train_df['Indexador_Grupo'] == grupo) & (train_df['Ticker'] == ticker)]
-                df_t_full = pd.concat([df_t_is, df_t_oos]).sort_values('Data')
-
-                # Aplica winsorização IS ao histórico completo do ticker
+                # Aplica winsorização IS ao histórico completo do ticker (sem duplicar IS)
                 X_full_raw = df_t_full[features].values
                 X_full_w   = np.clip(X_full_raw, lo, hi)
 
-                if len(df_t_oos) == 0:
+                if len(df_t_full) == 0:
                     continue
 
                 try:
@@ -409,30 +443,8 @@ class RegimeClassifier:
                         
                     X_full_sc = np.clip(X_full_sc, -10.0, 10.0)
 
-                    n_oos = len(df_t_oos)
-                    n_is  = len(df_t_is)
-
-                    # ----------------------------------------------------------
-                    # Expanding Window Viterbi — Causal (sem look-ahead)
-                    # Roda Viterbi em X_1:t para descobrir o estado em t.
-                    # Mantém o poder preditivo do Viterbi sem ver o futuro.
-                    # ----------------------------------------------------------
-                    raw_states = []
-                    proba_mat  = []
-
-                    for t_oos in range(n_oos):
-                        x_hist = X_full_sc[: n_is + t_oos + 1]
-                        
-                        # predict() usa Viterbi internamente
-                        state_seq = hmm.predict(x_hist)
-                        # predict_proba usa Forward-Backward
-                        probas = hmm.predict_proba(x_hist)
-                        
-                        raw_states.append(state_seq[-1])
-                        proba_mat.append(probas[-1])
-
-                    raw_states = np.array(raw_states)
-                    proba_mat  = np.array(proba_mat)
+                    # Inferência estritamente causal (filtering P(S_t | X_{1:t}) e Viterbi em janela expansiva)
+                    raw_states, proba_mat = self._causal_hmm_inference(hmm, X_full_sc)
 
                     result_base['Cluster_HMM']    = [cluster_map[s] for s in raw_states]
                     result_base['Prob_Crise_HMM'] = proba_mat[:, vermelho_id]
@@ -441,7 +453,7 @@ class RegimeClassifier:
                     result_base['Prob_Crise_HMM'] = np.nan
 
                 all_results.append(result_base)
-                n_oos_total += len(df_t_oos)
+                n_oos_total += len(df_t_full)
 
             logger.info(
                 f"[HMM] Grupo '{grupo}': Treinado com {len(X_train_sc)} obs IS. "

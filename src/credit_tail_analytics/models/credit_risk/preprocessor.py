@@ -71,10 +71,10 @@ class DataPreprocessor:
         # Usamos apenas dados In-Sample para evitar data leakage
         mask_is = df['Data'] < self.split_date
         medias_taxa_is = df[mask_is].groupby('Ticker')['Taxa_Ativo'].mean()
-        medias_taxa_full = df.groupby('Ticker')['Taxa_Ativo'].transform('mean')
+        primeira_taxa = df.groupby('Ticker')['Taxa_Ativo'].transform('first')
         
-        # Mapeia as médias IS e preenche com a média de toda a base (se não houver IS)
-        medias_taxa = df['Ticker'].map(medias_taxa_is).fillna(medias_taxa_full)
+        # Mapeia as médias IS e, para ativos exclusivamente OOS, usa apenas a primeira cotação observada (causal)
+        medias_taxa = df['Ticker'].map(medias_taxa_is).fillna(primeira_taxa)
 
         is_di = df['Indexador'].str.upper() == 'DI'
         is_percent = medias_taxa > 30

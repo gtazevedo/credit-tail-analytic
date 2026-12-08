@@ -24,6 +24,8 @@ descritivas das variáveis selecionadas para o espaço de estados no período _I
       [`Volatilidade_EGARCH`], [14,329], [162,051], [0,299], [0,200], [0,466], [22,87], [750,45],
       [`Expected_Shortfall_99`], [0,406], [11,720], [0,966], [0,583], [1,000], [−52,42], [3.477,60]
     )
+    #v(2pt)
+    #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Estatísticas Descritivas das Variáveis Selecionadas no Período In-Sample (2018 a 2022).]
 ) <tab_descritiva>
@@ -50,6 +52,8 @@ debêntures para testar a hipótese nula de raiz unitária ($H_0$). A @tab_adf a
       [PRÉ], [4], [4], [100,0%], [Não-Estacionário],
       [*Total*], [*529*], [*506*], [*95,7%*], [*Não-Estacionário*]
     )
+    #v(2pt)
+    #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Resultados do Teste ADF ($alpha = 5\%$) por Indexador.]
 ) <tab_adf>
@@ -69,12 +73,14 @@ busca combinatória no período _In-Sample_ #cite(<saeys2008robust>). A partiç�
 Para mitigar divergências de ordenação entre métricas, utilizou-se o Método de Borda (_Borda Count_) #cite(<borda1781>)#cite(<ho1994decision>)#cite(<kittler1998combining>), combinando as posições ordinais de cada métrica sem pesos arbitrários.
 
 #figure(
-  image("../imagens/feature_selection_ranking.png", width: 62%),
+  [#image("../imagens/feature_selection_ranking.png", width: 62%)
+    #v(2pt)
+    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Ranking de Seleção de Variáveis pelo Método de Contagem de Borda.]
 ) <fig_feature_selection>
 
 O subconjunto selecionado incorporou `Taxa_ZScore`, `Volatilidade_EGARCH` e `Expected_Shortfall_99`, figurando em segundo lugar no ranking geral da @fig_feature_selection. A opção pelo trio justifica-se pela 
-maior sensibilidade a perdas extremas, ao agregar uma variável de cauda quando comparado com o primeiro lugar. A preferencia pelo Expected Shortfall em relação ao VaR se deu pela primeira ser uma métrica coerente 
+maior sensibilidade a perdas extremas, ao agregar uma variável de cauda quando comparado com o primeiro lugar. A preferência pelo Expected Shortfall em relação ao VaR se deu pela primeira ser uma métrica coerente 
 de risco, superior ao VaR, conforme #cite(<artzner1999>, form: "prose") e #cite(<acerbi2002>, form: "prose").
 
 == Implementação em Código-Fonte
