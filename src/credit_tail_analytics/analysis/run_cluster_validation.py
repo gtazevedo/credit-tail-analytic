@@ -15,7 +15,7 @@ df = pd.read_csv(r'd:\projects\credit-tail-analytic\dados\resultado_frequentist_
 df['Data'] = pd.to_datetime(df['Data'])
 # Modificação Option 2: Validação APENAS no In-Sample para evitar Data Snooping
 df = df[df['Data'] < '2023-01-01']
-features = ['Taxa_ZScore', 'Volatilidade_EGARCH', 'Expected_Shortfall_99']
+features = ['Taxa_ZScore', 'Expected_Shortfall_99', 'ES_Lag5_Diff']
 
 all_results = {}
 for idx in ['IPCA', 'CDI_Spread', 'CDI_Percentual']:

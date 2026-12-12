@@ -37,11 +37,14 @@ def plot_borda_ranking():
     
     bars = ax.barh(top_df['Label'], top_df['Borda_Score'], color=colors, edgecolor='black', linewidth=0.8)
     
+    borda_max = float(top_df['Borda_Score'].max())
+    offset = max(borda_max * 0.015, 0.8)
+
     # Textos dentro das barras
     for bar, (_, row) in zip(bars, top_df.iterrows()):
         width = bar.get_width()
         # Texto principal (Borda Score)
-        ax.text(width - 2, bar.get_y() + bar.get_height()/2, 
+        ax.text(width - offset, bar.get_y() + bar.get_height()/2, 
                 f"Borda: {row['Borda_Score']:.0f}", 
                 ha='right', va='center', color='white', fontweight='bold', fontsize=11)
         
@@ -49,7 +52,7 @@ def plot_borda_ranking():
         sil_str = f"{row['Silhouette_Score']:.3f}".replace('.', ',')
         dbi_str = f"{row['Davies_Bouldin']:.3f}".replace('.', ',')
         metrics_text = f"Silh: {sil_str} | DBI: {dbi_str}"
-        ax.text(width + 2, bar.get_y() + bar.get_height()/2, 
+        ax.text(width + offset, bar.get_y() + bar.get_height()/2, 
                 metrics_text, 
                 ha='left', va='center', color='black', fontsize=10)
 
@@ -57,7 +60,7 @@ def plot_borda_ranking():
     ax.set_title('Top 5 Subconjuntos de Variáveis (Feature Selection)', fontweight='bold', fontsize=13, pad=12)
     
     # Ajustes de eixo
-    ax.set_xlim(0, top_df['Borda_Score'].max() * 1.3) # Dar espaço para o texto das métricas
+    ax.set_xlim(0, borda_max * 1.38) # Dar espaço para o texto das métricas
     ax.tick_params(axis='y', labelsize=10)
     
     ax.spines['top'].set_visible(False)

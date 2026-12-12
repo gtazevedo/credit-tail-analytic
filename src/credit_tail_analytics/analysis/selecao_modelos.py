@@ -232,11 +232,11 @@ def run_validador_econometrico(
     historico_path:       Optional[str] = None,
     cadastro_path:        Optional[str] = None,
     split_date:           str  = '2023-01-01',
-    n_ativos:             int  = 30,
-    filter_low_liquidity: bool = False,
+    n_ativos:             Optional[int] = None,
+    filter_low_liquidity: bool = True,
 ) -> tuple:
     """
-    Executa o torneio GARCH nos N ativos mais líquidos do período de teste.
+    Executa o torneio GARCH nos ativos válidos do período In-Sample (< split_date).
 
     Parâmetros
     ----------
@@ -246,11 +246,11 @@ def run_validador_econometrico(
         Caminho para o CSV de cadastro. Usa path padrão se None.
     split_date : str
         Data de corte; usa apenas dados < split_date para o torneio.
-    n_ativos : int
-        Número de ativos mais líquidos a avaliar.
+    n_ativos : int, optional
+        Limite máximo de ativos (por número de pregões). Se None, avalia todos os ativos elegíveis.
     filter_low_liquidity : bool, default True
-        Quando True, exclui ativos ou dias com volume "Até 1MM" (Faixa 3 ANBIMA)
-        antes de calcular o Delta_Spread para o torneio.
+        Quando True, aplica banimento transversal idêntico ao DataPreprocessor:
+        remove RDVT11 e exclui ativos com >= 95% dos pregões In-Sample na Faixa 3 ('Até 1MM').
 
     Retorna
     -------
@@ -306,28 +306,33 @@ def run_validador_econometrico(
         else:
             return taxa.diff().dropna()
 
-    # Filtra período de teste e aplica filtro de liquidez
-    df_teste = df[df['Data'] < split_date].copy()
-    if filter_low_liquidity and 'Faixa_Volume_ANBIMA' in df_teste.columns:
-        n_antes = len(df_teste)
-        df_teste = df_teste[df_teste['Faixa_Volume_ANBIMA'] != 'Até 1MM'].copy()
-        logger.info(
-            f"Filtro de liquidez (torneio GARCH): {n_antes - len(df_teste)} "
-            "observações 'Até 1MM' removidas."
-        )
+    # Filtra período In-Sample e aplica banimento transversal de iliquidez idêntico ao DataPreprocessor
+    df_teste = df[(df['Data'] < split_date) & (df['Ticker'] != 'RDVT11')].copy()
+    if filter_low_liquidity and 'Faixa_Volume_ANBIMA' in df_teste.columns and not df_teste.empty:
+        mask_baixa = df_teste['Faixa_Volume_ANBIMA'] == 'Até 1MM'
+        taxa_iliquidez = mask_baixa.groupby(df_teste['Ticker']).mean()
+        tickers_banidos = taxa_iliquidez[taxa_iliquidez >= 0.95].index.tolist()
+        if tickers_banidos:
+            df_teste = df_teste[~df_teste['Ticker'].isin(tickers_banidos)].copy()
+            logger.info(
+                f"Filtro de liquidez (torneio GARCH): {len(tickers_banidos)} ativos banidos "
+                "(>= 95% dos pregões In-Sample na Faixa 3 'Até 1MM')."
+            )
 
     if df_teste.empty:
-        logger.error(f"Sem dados após {split_date}.")
+        logger.error(f"Sem dados antes de {split_date}.")
         return pd.DataFrame(), {}
 
-    top_tickers = df_teste['Ticker'].value_counts().head(n_ativos).index.tolist()
-    logger.info(f"Top {n_ativos} ativos selecionados para o torneio.")
+    counts_ativos = df_teste['Ticker'].value_counts()
+    top_tickers = counts_ativos.head(n_ativos).index.tolist() if n_ativos is not None else counts_ativos.index.tolist()
+    n_total_sel = len(top_tickers)
+    logger.info(f"{n_total_sel} ativos selecionados para o torneio GARCH.")
 
     validador      = ValidadorEconometrico()
     todos_resultados = []
 
     for i, ticker in enumerate(top_tickers, 1):
-        logger.info(f"  {i}/{n_ativos}: {ticker}")
+        logger.info(f"  {i}/{n_total_sel}: {ticker}")
         df_ativo   = df_teste[df_teste['Ticker'] == ticker].sort_values('Data')
         indexador  = indexador_map.get(ticker, 'PRE')
         delta_spread = get_spread_normalizado(df_ativo, indexador)
@@ -365,12 +370,16 @@ def run_validador_econometrico(
         Total_Convergencias=('Rank_AIC', 'count'),
     ).reset_index()
 
-    df_agg['Win_Rate_AIC_%'] = (df_agg['Vitorias_AIC'] / len(top_tickers)) * 100
-    #df_plot = df_agg.sort_values('Rank_Medio_AIC').set_index('Nome do Modelo')
+    n_avaliados = int(df_validos['Ticker'].nunique())
+    df_agg['Win_Rate_AIC_%'] = (df_agg['Vitorias_AIC'] / max(n_avaliados, 1)) * 100
     df_plot = df_agg.sort_values('Win_Rate_AIC_%', ascending=False).set_index('Nome do Modelo')
 
+    csv_out = dados_dir() / f'torneio_garch_n{n_avaliados}.csv'
+    df_plot.to_csv(csv_out)
+    logger.info(f"Tabela do torneio salva em: {csv_out}")
+
     logger.info(
-        f"Torneio concluído. Top 5 modelos:\n"
+        f"Torneio concluído ({n_avaliados} ativos). Top 5 modelos:\n"
         f"{df_plot[['Rank_Medio_AIC', 'Win_Rate_AIC_%', 'Total_Convergencias']].head().to_string()}"
     )
 
@@ -400,9 +409,9 @@ def run_validador_econometrico(
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}".replace('.', ',')))
     ax.set_ylabel('Posição Média no Ranking (1 = Melhor)')
     ax.set_title(
-        f'Torneio GARCH: Ranking Médio dos Modelos ({n_ativos} Ativos)\n'
+        f'Torneio GARCH: Ranking Médio dos Modelos ({n_avaliados} Ativos)\n'
         f'Período de Treino (In-Sample, < {split_date})'
-        + (' — Faixa 3 ANBIMA Excluída' if filter_low_liquidity else '')
+        + (' — Filtro de Liquidez (≥ 95% Faixa 3)' if filter_low_liquidity else '')
     )
     ax.set_xticks(x)
     ax.set_xticklabels(df_plot.index, rotation=45, ha='right')
@@ -410,7 +419,7 @@ def run_validador_econometrico(
     ax.grid(axis='y', linestyle='--', alpha=0.7)
     plt.tight_layout()
 
-    grafico_path = str(graficos_dir() / f'comparacao_modelos_ranking_n{n_ativos}_{filter_low_liquidity}.png')
+    grafico_path = str(graficos_dir() / f'comparacao_modelos_ranking_n{n_avaliados}_{filter_low_liquidity}.png')
     plt.savefig(grafico_path, dpi=150)
     plt.close()
     logger.info(f"Gráfico salvo em: {grafico_path}")

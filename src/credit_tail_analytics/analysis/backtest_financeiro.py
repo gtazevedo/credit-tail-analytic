@@ -265,12 +265,20 @@ class BacktestFinanceiro:
         is_first_day = True
         limite_spread = (transaction_cost * (12.0 / meses_payback)) * 100.0
 
-        for current_date, group in self.df.groupby('Data'):
+        # Execução causal em t+1: o sinal gerado ao fechamento de t dispara a ordem no fechamento de t+1
+        exec_regime_col = f'_exec_{cluster_col}'
+        sim_cols = ['Data', 'Ticker', 'Retorno_Total', cluster_col] + (['Taxa_Ativo'] if 'Taxa_Ativo' in self.df.columns else [])
+        df_sim = self.df[sim_cols].copy()
+        df_sim[exec_regime_col] = df_sim.groupby('Ticker')[cluster_col].shift(1)
+        if 'Taxa_Ativo' in df_sim.columns:
+            df_sim['_exec_Taxa_Ativo'] = df_sim.groupby('Ticker')['Taxa_Ativo'].shift(1)
+
+        for current_date, group in df_sim.groupby('Data'):
             curr_ts  = pd.Timestamp(current_date)
             cdi_dia  = self._get_cdi_diario(curr_ts)
             retornos = dict(zip(group['Ticker'], group['Retorno_Total']))
-            regimes  = dict(zip(group['Ticker'], group[cluster_col]))
-            taxas    = dict(zip(group['Ticker'], group['Taxa_Ativo'])) if 'Taxa_Ativo' in group.columns else {}
+            regimes  = dict(zip(group['Ticker'], group[exec_regime_col]))
+            taxas    = dict(zip(group['Ticker'], group['_exec_Taxa_Ativo'])) if '_exec_Taxa_Ativo' in group.columns else {}
 
             # 0. Liquidação por vencimento
             for t in list(capital.keys()):
@@ -536,10 +544,11 @@ class BacktestFinanceiro:
         """
         registros = []
 
-        # CDI médio diário do período como risk-free para o Sharpe
+        # CDI médio diário e CDI acumulado nominal do período como referências
         datas_pnl  = pd.to_datetime(df_pnl.index)
         cdi_diarios = [self._get_cdi_diario(d) for d in datas_pnl]
         rf_medio    = float(np.mean(cdi_diarios)) if cdi_diarios else self._CDI_FALLBACK_DAILY
+        cdi_acumulado_pct = (float(np.prod([1.0 + r for r in cdi_diarios])) - 1.0) * 100.0 if cdi_diarios else np.nan
 
         for col in df_pnl.columns:
             serie = df_pnl[col].dropna()
@@ -575,7 +584,9 @@ class BacktestFinanceiro:
                 'Sharpe_Ratio':         round(sharpe, 3) if not np.isnan(sharpe) else np.nan,
                 'Max_Drawdown_%':       round(max_dd, 2),
                 'Calmar_Ratio':         round(calmar, 3) if not np.isnan(calmar) else np.nan,
+                'Num_Operacoes':        int(getattr(self, 'operation_counts', {}).get(nome, 0)),
                 'CDI_Medio_Anual_%':    round(rf_medio * 252 * 100, 2),
+                'CDI_Acumulado_%':      round(cdi_acumulado_pct, 2) if not np.isnan(cdi_acumulado_pct) else np.nan,
             })
 
         df_metrics = pd.DataFrame(registros).set_index('Estrategia')

@@ -53,7 +53,7 @@ digraph G {
         
         {
             rank=same;
-            anbima [label="ANBIMA REUNE\nNegócios secundários (PU, taxa, volume)\nFiltro de liquidez (exclusão Faixa 3)", fillcolor="#eef2ff"];
+            anbima [label="ANBIMA REUNE\nNegócios secundários (PU, taxa, volume)\nFiltro de liquidez (banimento ≥ 95% Faixa 3 no IS)", fillcolor="#eef2ff"];
             bacen [label="BACEN (SGS)\nSéries macro diárias\nCDI, Selic e IPCA", fillcolor="#eef2ff"];
         }
         

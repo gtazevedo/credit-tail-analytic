@@ -6,7 +6,7 @@ no período _In-Sample_ (2018 a 2022) e avaliado no período _Out-of-Sample_ (20
 na janela de teste.
 
 Na etapa econométrica, a transformação dos prêmios de risco em primeira diferença (`Delta Spread`) assegurou estacionariedade em 95,7% das séries pelo teste ADF, ao passo que o 
-subconjunto formado por `Taxa_ZScore`, `Volatilidade_EGARCH` e `Expected_Shortfall_99` obteve a melhor separação de grupos pela Contagem de Borda. Na validação do VaR a 99% 
+subconjunto formado por `Taxa_ZScore`, `Volatilidade_EGARCH` e `Expected_Shortfall_99` figurou em segundo lugar na Contagem de Borda e foi adotado pela coerência teórica do _Expected Shortfall_ na mensuração de perdas extremas. Na validação do VaR a 99% 
 fora da amostra, embora as variações discretas de cotações tenham reduzido a aprovação no teste incondicional de Kupiec (32,7%), o teste de independência de Christoffersen 
 registrou não-rejeição em 88,1% dos títulos (97,5% em CDI Percentual e 90,4% em IPCA), resultado compatível com a ausência de agrupamento temporal de violações.
 

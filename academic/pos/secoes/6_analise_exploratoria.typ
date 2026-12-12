@@ -47,9 +47,10 @@ debêntures para testar a hipótese nula de raiz unitária ($H_0$). A @tab_adf a
       columns: (1.5fr, 1fr, 1.2fr, 1fr, 1.2fr),
       align: center + horizon,
       [*Indexador*], [*Total*], [*Estacionárias (Delta Spread)*], [*Taxa (%)*], [*Spread Bruto*],
-      [IPCA], [286], [275], [96,2%], [Não-Estacionário],
+      [CDI Percentual], [—], [—], [—], [Não-Estacionário],
       [CDI Spread], [239], [227], [95,0%], [Não-Estacionário],
-      [PRÉ], [4], [4], [100,0%], [Não-Estacionário],
+      [IPCA], [286], [275], [96,2%], [Não-Estacionário],
+      [Pré-Fixado], [4], [4], [100,0%], [Não-Estacionário],
       [*Total*], [*529*], [*506*], [*95,7%*], [*Não-Estacionário*]
     )
     #v(2pt)
@@ -59,7 +60,7 @@ debêntures para testar a hipótese nula de raiz unitária ($H_0$). A @tab_adf a
 ) <tab_adf>
 
 O spread bruto (`Taxa_Ativo`) é não-estacionário em 91% dos casos (integrado de ordem 1). Após a primeira diferença (`Delta Spread`), 95,7% das séries rejeitam $H_0$ ao nível de 5%, validando a premissa de estacionariedade 
-para o EGARCH. Os 3,4% restantes concentram títulos com histórico reduzido (30 a 60 pregões) e iliquidez acentuada.
+para o EGARCH. Os 4,3% restantes concentram títulos com histórico reduzido (30 a 60 pregões) e iliquidez acentuada.
 
 == Seleção de Variáveis por Contagem de Borda
 

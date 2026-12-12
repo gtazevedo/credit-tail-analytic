@@ -16,15 +16,32 @@ logger = logging.getLogger(__name__)
 # e já é utilizada como filtro de entrada no CreditRiskEngine. Incluí-la como
 # feature de clusterização criaria um viés de liquidez nos clusters, que passariam
 # a refletir o tamanho das emissões em vez do risco de crédito do emissor.
+# NOTA 2: Spread_Range_Intraday e Spread_Skew_Intraday foram excluídas ex-ante por
+# inflação de zeros e ambiguidade econômica (no REUNE/ANBIMA, pregões com negócio
+# único ou sem máxima/mínima produzem zero tanto em dias calmos quanto em choques
+# severos com baixa liquidez), violando a emissão contínua do Gaussian HMM.
+# Spread_Equivalente foi excluída para evitar viés de nível nominal entre emissores.
 DEFAULT_CANDIDATE_FEATURES = [
     'Taxa_ZScore',           # Risco relativo ao próprio histórico (anomalia de spread)
     'Volatilidade_EGARCH',   # Risco de mercado dinâmico (volatilidade condicional AR-EGARCH-t)
-    'VaR_99',                # Risco de cauda — Valor em Risco 99% (t-Student)
     'Expected_Shortfall_99', # Perda esperada além do VaR (CVaR / Expected Shortfall)
-    'Spread_Equivalente',    # Nível absoluto de prêmio de risco (High Grade vs High Yield)
-    'Spread_Range_Intraday', # Variabilidade do Bid-Ask intraday (Pânico de Market Makers)
-    'Spread_Skew_Intraday',  # Direcionalidade do fluxo de ordens (pressão compradora/vendedora)
+    'VaR_99',                # Risco de cauda — Valor em Risco 99% (t-Student)
+    'Delta_ES_99',           # Variação diária do Expected Shortfall 99%
+    'Log_Ret_ES_99',         # Variação logarítmica diária do Expected Shortfall 99%
+    'ES_Accel_21d',          # Aceleração de curto prazo do ES frente à EMA de 21 pregões
+    'ES_ZScore_60d',         # Z-score móvel de 60 pregões do Expected Shortfall 99%
+    'ES_Lag5_Diff',          # Aceleração semanal do ES (ES_t - ES_{t-5})
+    'Shock_Padronizado',     # Choque padronizado z_t = Delta_Spread / Volatilidade_EGARCH
+    'PU_Drawdown_60d',       # Drawdown do preço unitário em janela móvel de 60 pregões
+    'Taxa_Ajustada_Prazo',   # Taxa equivalente descontada pelo logaritmo da duration residual
+    'Log_Gap_Dias',          # Log(1 + intervalo em dias corridos entre negócios consecutivos)
 ]
+
+RISK_LEVEL_FEATURES = {
+    'Volatilidade_EGARCH',
+    'Expected_Shortfall_99',
+    'VaR_99',
+}
 
 
 class FeatureSelector:
@@ -90,22 +107,13 @@ class FeatureSelector:
         split_date : str
             Data de corte para avaliar apenas o In-Sample.
         filter_low_liquidity : bool, default True
-            Remove linhas com Score_Liquidez == 1 (Faixa 3 ANBIMA) antes de qualquer
-            avaliação, alinhando com o filtro aplicado no EGARCH.
+            Mantido por compatibilidade de assinatura; o banimento transversal de ativos
+            cronicamente ilíquidos (>= 95% na Faixa 3 IS) ocorre a montante no DataPreprocessor.
         """
         self.candidate_features = candidate_features or DEFAULT_CANDIDATE_FEATURES
         self.split_date = pd.to_datetime(split_date)
         self.filter_low_liquidity = filter_low_liquidity
         self.best_features: list = []  # preenchido após evaluate_subsets()
-
-        # Aplica filtro de liquidez logo na entrada
-        if filter_low_liquidity and 'Score_Liquidez' in df.columns:
-            n_antes = len(df)
-            df = df[df['Score_Liquidez'] > 1].copy()
-            logger.info(
-                f"[FeatureSelector] Filtro de liquidez: {n_antes - len(df)} "
-                f"linhas removidas (Score_Liquidez == 1)."
-            )
         self.df = df
 
     # -----------------------------------------------------------------------
@@ -198,9 +206,11 @@ class FeatureSelector:
     def evaluate_subsets(
         self,
         min_features: int = 2,
-        max_features: int = None,
+        max_features: int = 3,
         n_jobs: int = 2,
         required_features: list = None,
+        max_corr: Optional[float] = 0.90,
+        require_risk_level: bool = True,
     ) -> pd.DataFrame:
         """
         Itera sobre todas as combinações de features candidatas, avalia as métricas
@@ -259,7 +269,13 @@ class FeatureSelector:
         if max_features is None:
             max_features = len(available)
 
-        # Gera combinações e filtra as que não incluem nenhuma required_feature
+        # Pré-filtra IS uma única vez fora do loop (ex-ante: antes dos filtros de combinação)
+        df_is = self.df[self.df['Data'] < self.split_date].copy()
+        if df_is.empty:
+            logger.warning("[FeatureSelector] Nenhum dado In-Sample encontrado.")
+            return pd.DataFrame()
+
+        # Gera combinações e aplica travas ex-ante (âncora, nível de risco, não colinearidade)
         all_combinations = list(itertools.chain.from_iterable(
             itertools.combinations(available, r)
             for r in range(min_features, max_features + 1)
@@ -277,9 +293,43 @@ class FeatureSelector:
                 f"{sum(len(list(itertools.combinations(available, r))) for r in range(min_features, max_features+1))})"
             )
 
+        if require_risk_level:
+            risk_set = RISK_LEVEL_FEATURES.intersection(available)
+            if risk_set:
+                all_combinations = [
+                    combo for combo in all_combinations
+                    if risk_set.intersection(combo)
+                ]
+                logger.info(
+                    f"[FeatureSelector] {len(all_combinations)} combinações após trava de "
+                    f"nível de risco ({sorted(risk_set)})."
+                )
+
+        if max_corr is not None:
+            w_corr_df = df_is[available].copy()
+            for col in available:
+                lo = w_corr_df[col].quantile(0.01)
+                hi = w_corr_df[col].quantile(0.99)
+                w_corr_df[col] = w_corr_df[col].clip(lo, hi)
+            corr_abs = w_corr_df.corr().abs()
+
+            def _is_orthogonal(combo: tuple) -> bool:
+                for i in range(len(combo)):
+                    for j in range(i + 1, len(combo)):
+                        c_val = corr_abs.loc[combo[i], combo[j]]
+                        if pd.notna(c_val) and c_val >= max_corr:
+                            return False
+                return True
+
+            all_combinations = [combo for combo in all_combinations if _is_orthogonal(combo)]
+            logger.info(
+                f"[FeatureSelector] {len(all_combinations)} combinações após filtro "
+                f"de não colinearidade (|r| < {max_corr:.2f})."
+            )
+
         total = len(all_combinations)
         if total == 0:
-            logger.warning("[FeatureSelector] Nenhuma combinação válida após filtro de required_features.")
+            logger.warning("[FeatureSelector] Nenhuma combinação válida após os filtros.")
             return pd.DataFrame()
 
         logger.info(
@@ -289,13 +339,6 @@ class FeatureSelector:
         )
 
         grupo_col = 'Indexador_Grupo' if 'Indexador_Grupo' in self.df.columns else None
-
-        # Pré-filtra IS uma única vez fora do loop — evita re-filtrar em cada combo
-        df_is = self.df[self.df['Data'] < self.split_date].copy()
-
-        if df_is.empty:
-            logger.warning("[FeatureSelector] Nenhum dado In-Sample encontrado.")
-            return pd.DataFrame()
 
         from joblib import Parallel, delayed
         results_raw = Parallel(n_jobs=n_jobs, prefer="processes")(

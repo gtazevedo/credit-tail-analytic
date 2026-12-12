@@ -247,5 +247,25 @@ class VolatilityEstimator:
             
         df.drop(columns=['Volatilidade_EGARCH', 'VaR_99', 'Expected_Shortfall_99'], inplace=True)
         df = df.join(egarch_res)
+
+        # Features causais derivadas pós-EGARCH (agrupadas por Ticker, sem look-ahead bias)
+        df.sort_values(['Ticker', 'Data'], inplace=True)
+        df.reset_index(drop=True, inplace=True)
+        g = df.groupby('Ticker')
+        df['Delta_ES_99'] = g['Expected_Shortfall_99'].diff().fillna(0.0)
+        df['ES_Lag5_Diff'] = (df['Expected_Shortfall_99'] - g['Expected_Shortfall_99'].shift(5)).fillna(0.0)
+        df['Log_Ret_ES_99'] = np.log(
+            (df['Expected_Shortfall_99'] + 1e-4) / (g['Expected_Shortfall_99'].shift(1) + 1e-4)
+        ).fillna(0.0)
+        es_ema21 = g['Expected_Shortfall_99'].transform(lambda s: s.ewm(span=21, min_periods=1, adjust=False).mean())
+        df['ES_Accel_21d'] = np.log((df['Expected_Shortfall_99'] + 1e-4) / (es_ema21 + 1e-4)).fillna(0.0)
+        df['ES_ZScore_60d'] = g['Expected_Shortfall_99'].transform(
+            lambda x: (x - x.rolling(60, min_periods=10).mean()) / x.rolling(60, min_periods=10).std().replace(0, np.nan)
+        ).fillna(0.0)
+        df['Shock_Padronizado'] = (df['Delta_Spread'] / df['Volatilidade_EGARCH'].replace(0, np.nan)).fillna(0.0)
+        pu_max60 = g['PU'].transform(lambda s: s.rolling(60, min_periods=1).max())
+        df['PU_Drawdown_60d'] = ((df['PU'] / pu_max60) - 1.0).clip(upper=0.0).fillna(0.0)
+        df['Log_Gap_Dias'] = np.log1p(g['Data'].diff().dt.days.clip(lower=0)).fillna(0.0)
+
         self._volatility_built = True
         return df

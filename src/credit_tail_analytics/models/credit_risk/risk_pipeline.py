@@ -32,7 +32,7 @@ class CreditRiskEngine:
         Elimina zeros artificiais de marcação na curva removendo Faixa 3 da ANBIMA.
     """
 
-    DEFAULT_FEATURES: List[str] = ['Taxa_ZScore', 'Volatilidade_EGARCH']
+    DEFAULT_FEATURES: List[str] = ['Taxa_ZScore', 'Expected_Shortfall_99', 'ES_Lag5_Diff']
 
     def __init__(
         self,
@@ -126,11 +126,11 @@ class CreditRiskEngine:
 
         if not df_clusters.empty:
             # --- Pesos do Ensemble Otimizados (In-Sample) ---
-            # Os pesos de 0.70 para o HMM e 0.30 para o K-Means foram encontrados 
+            # Os pesos de 0.30 para o HMM e 0.70 para o K-Means foram encontrados 
             # de forma estritamente empírica através de uma otimização de Grid-Search 
             # rodada APENAS na janela In-Sample (antes de 2023-01-01), maximizando o 
             # Calmar Ratio do Backtest Financeiro. Isso elimina o Data Snooping.
-            w_hmm, w_kmeans = 0.70, 0.30
+            w_hmm, w_kmeans = 0.30, 0.70
 
             # Ensemble Score ponderado pelos pesos otimizados
             if 'Prob_Crise_HMM' in df_clusters.columns and 'Prob_Crise_KMeans' in df_clusters.columns:
@@ -146,7 +146,9 @@ class CreditRiskEngine:
                 )
 
             aux_cols = ['Ticker', 'Data', 'Taxa_ZScore', 'Volatilidade_EGARCH',
-                        'Taxa_Ajustada_Prazo', 'Score_Liquidez', 'VaR_99', 'Expected_Shortfall_99', 'PU', 'Taxa_Ativo', 'Delta_Spread', 'Valor_Evento']
+                        'Taxa_Ajustada_Prazo', 'Score_Liquidez', 'VaR_99', 'Expected_Shortfall_99',
+                        'ES_Lag5_Diff', 'Delta_ES_99', 'PU_Drawdown_60d',
+                        'PU', 'Taxa_Ativo', 'Delta_Spread', 'Valor_Evento']
             aux_cols = [c for c in aux_cols if c in self.df.columns]
             df_aux = self.df[aux_cols].drop_duplicates(subset=['Ticker', 'Data'])
             df_clusters = pd.merge(df_clusters, df_aux, on=['Ticker', 'Data'], how='left')

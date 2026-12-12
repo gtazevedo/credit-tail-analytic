@@ -28,6 +28,14 @@ class RegimeClassifier:
             'Expected_Shortfall_99':  +1.0,
             'Spread_Equivalente':     +1.0,
             'Taxa_Ajustada_Prazo':    +1.0,
+            'ES_Lag5_Diff':           +1.0,
+            'Delta_ES_99':            +1.0,
+            'Log_Ret_ES_99':          +1.0,
+            'ES_Accel_21d':           +1.0,
+            'ES_ZScore_60d':          +1.0,
+            'Shock_Padronizado':      +1.0,
+            'PU_Drawdown_60d':        -1.0,
+            'Log_Gap_Dias':           +1.0,
             'Score_Liquidez':         -1.0,
         }
 

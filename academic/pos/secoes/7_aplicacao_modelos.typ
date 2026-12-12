@@ -9,7 +9,7 @@ e inovações Normal e t-Student. A seleção elegeu o modelo com menor AIC em 5
 avaliadas para o universo de debêntures ($N=500$).
 
 #figure(
-  [#image("../imagens/comparacao_modelos_ranking_n500_True.png", width: 65%)
+  [#image("../imagens/comparacao_modelos_ranking_n772_True.png", width: 65%)
     #v(2pt)
     #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Ranking Comparativo de Modelos GARCH por Menor AIC ($N=500$).]
@@ -69,8 +69,7 @@ A alocação ótima estabeleceu pesos de 70% para o HMM e 30% para o K-Means, co
 == Protocolos de Validação Operacional <subcap_kupiec_backtest>
 
 O protocolo no período _Out-of-Sample_ compreendeu duas fases. Inicialmente, realizou-se a validação estatística de cobertura incondicional de #cite(<kupiec1995techniques>, form: "prose") 
-e condicional de #cite(<christoffersen1998>, form: "prose") para o VaR a 99%. Em seguida, executou-se a simulação financeira (_backtest_) frente ao _Buy and Hold_, considerando custo 
-de transação de 50 bps, quarentena mínima de 180 dias e remuneração de caixa a 100% do CDI.
+e condicional de #cite(<christoffersen1998>, form: "prose") para o VaR a 99%. Em seguida, executou-se a simulação financeira (_backtest_) frente ao _Buy and Hold_ em retornos totais nominais (variação do preço unitário somada a juros e amortizações), líquidos do custo de transação de 50 bps por ordem. No pregão inicial, o capital é dividido em pesos iguais entre os títulos vigentes negociados na data. As transições de regime observadas ao fechamento de $t$ disparam ordens ao fechamento do pregão seguinte ($t+1$). Na venda, a posição é liquidada integralmente e inicia quarentena de 180 dias úteis, enquanto o caixa ocioso rende 100% do CDI diário real e é reaplicado em pesos iguais nos títulos vigentes que permaneçam no regime Verde por 15 pregões consecutivos e cujo spread cubra o custo transacional em até 3 meses.
 
 == Implementação em Código-Fonte
 

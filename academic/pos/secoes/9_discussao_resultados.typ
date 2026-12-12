@@ -90,7 +90,7 @@ a atualização das probabilidades dos modelos, confirmando que a eficácia da a
 
 == Relação entre Acurácia Preditiva e Rentabilidade no Backtest Financeiro
 
-Os resultados do backtest financeiro evidenciaram um contraste entre a rapidez na detecção de eventos e o retorno líquido acumulado (Accuracy-Profitability Paradox). A @fig_backtest_pnl exibe a evolução patrimonial e a @tab_metricas_backtest consolida as métricas de desempenho.
+Os resultados do backtest financeiro evidenciaram um contraste entre a rapidez na detecção de eventos e o retorno líquido acumulado (_Accuracy-Profitability Paradox_). A @fig_backtest_pnl exibe a evolução patrimonial e a @tab_metricas_backtest consolida as métricas de desempenho em retornos totais nominais líquidos de 50 bps, com execução em $t+1$ e contagem total de operações (_turnover_).
 
 #figure(
   [#image("../imagens/backtest_pnl_portfolio.png", width: 50%)
@@ -101,23 +101,23 @@ Os resultados do backtest financeiro evidenciaram um contraste entre a rapidez n
 
 #figure(
   [
-    #set text(size: 7.5pt)
-    #set table(inset: 2.2pt)
+    #set text(size: 7.2pt)
+    #set table(inset: 2pt)
     #table(
       stroke: 0.5pt,
-      columns: (1.5fr, 1fr, 1fr, 1fr, 1fr, 1fr),
-      align: (left+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon),
-      [*Estratégia*], [*Retorno Total*], [*CAGR*], [*Volatilidade*], [*Máx. Drawdown*], [*Calmar Ratio*],
-      [Buy-and-Hold], [22,42%], [5,98%], [3,50%], [-4,79%], [1,249],
-      [K-Means], [27,06%], [7,11%], [4,29%], [-4,16%], [1,711],
-      [K-Means (Vende Amarelo)], [36,18%], [9,27%], [8,92%], [-5,78%], [1,603],
-      [HMM], [25,95%], [6,85%], [8,82%], [-6,71%], [1,021],
-      [HMM (Vende Amarelo)], [32,62%], [8,44%], [12,56%], [-9,74%], [0,866],
-      [Ensemble], [16,37%], [4,45%], [4,68%], [-4,00%], [1,111],
-      [Ensemble (Vende Amarelo)], [17,58%], [4,76%], [4,70%], [-4,12%], [1,156]
+      columns: (1.5fr, 0.9fr, 0.75fr, 0.85fr, 0.95fr, 0.85fr, 0.8fr),
+      align: (left+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon),
+      [*Estratégia*], [*Retorno Total*], [*CAGR*], [*Volatilidade*], [*Máx. Drawdown*], [*Calmar Ratio*], [*Operações*],
+      [Buy-and-Hold], [22,42%], [5,98%], [3,50%], [-4,79%], [1,249], [—],
+      [K-Means], [27,06%], [7,11%], [4,29%], [-4,16%], [1,711], [—],
+      [K-Means (Vende Amarelo)], [36,18%], [9,27%], [8,92%], [-5,78%], [1,603], [—],
+      [HMM], [25,95%], [6,85%], [8,82%], [-6,71%], [1,021], [—],
+      [HMM (Vende Amarelo)], [32,62%], [8,44%], [12,56%], [-9,74%], [0,866], [—],
+      [Ensemble], [16,37%], [4,45%], [4,68%], [-4,00%], [1,111], [—],
+      [Ensemble (Vende Amarelo)], [17,58%], [4,76%], [4,70%], [-4,12%], [1,156], [—]
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 8.5pt)[Nota: Retornos totais nominais líquidos de custo de transação (50 bps), com execução em $t+1$ e caixa remunerado a 100% do CDI diário real (CDI acumulado de referência no período Out-of-Sample: —). \ Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Métricas de Risco-Retorno do Backtest Financeiro.]
 ) <tab_metricas_backtest>

@@ -1,0 +1,10 @@
+Empresa,Tipo_Evento,Data_Evento,Inicio_Janela_180du,Max_Spread_%,Obs_90du_Pre,Continuo_KM_du,Q180_KM_du,Q180_KM_Amarelo_du,Continuo_HMM_du,Q180_HMM_du,Q180_HMM_Amarelo_du,Continuo_Ens_du,Q180_Ens_du,Q180_Ens_Amarelo_du
+Americanas,RJ,2023-01-11,2022-05-04,560.5,4,7 (AT),2 (AN),4 (AN),5 (AN),5 (AN),5 (AN),7 (AT),7 (AT),5 (AN)
+Oi S.A.,RJ,2023-03-01,2022-06-22,11.8,91,11 (AN),23 (AN),41 (AN),11 (AN),41 (AN),41 (AN),85 (AT),85 (AT),41 (AN)
+Light S.A.,RJ,2023-05-12,2022-09-02,120.9,349,37 (AN),91 (AN),94 (AN),81 (AN),92 (AN),94 (AN),62 (AN),62 (AN),93 (AN)
+CVC Corp,RP,2023-06-01,2022-09-22,21.0,14,477 (AT),68 (AN),107 (AN),107 (AN),107 (AN),107 (AN),107 (AN),107 (AN),107 (AN)
+Multilaser,WV,2023-06-01,2022-09-22,118.4,176,12 (AT),106 (AN),107 (AN),22 (AN),106 (AN),107 (AN),282 (AT),282 (AT),98 (AN)
+Dasa,RP,2023-06-01,2022-09-22,163.8,318,30 (AN),88 (AN),108 (AN),75 (AN),105 (AN),108 (AN),30 (AN),57 (AN),107 (AN)
+Unigel,RE,2024-02-01,2023-05-25,87.5,9,69 (AN),180 (AN),180 (AN),255 (AN),180 (AN),180 (AN),235 (AN),180 (AN),180 (AN)
+Casas Bahia,RE,2024-02-01,2023-05-25,56.1,0,F,F,144 (AN),106 (AN),173 (AN),173 (AN),F,F,173 (AN)
+Pão de Açúcar,RE,2026-03-01,2025-06-23,190.7,109,77 (AT),178 (AN),180 (AN),793 (AN),180 (AN),180 (AN),148 (AN),180 (AN),180 (AN)

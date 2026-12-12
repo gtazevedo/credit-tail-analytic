@@ -12,7 +12,7 @@ from credit_tail_analytics.utils import dados_dir, graficos_dir
 logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
 logger = logging.getLogger(__name__)
 
-def run_diagnostico_campeao(n_ativos=500, filter_low_liquidity=True, split_date='2023-01-01'):
+def run_diagnostico_campeao(n_ativos=None, filter_low_liquidity=True, split_date='2023-01-01'):
     historico_path = str(dados_dir() / 'debentures_historico_bruto.csv')
     cadastro_path = str(dados_dir() / 'cadastro_debentures.csv')
     macro_path = str(dados_dir() / 'macro_data.csv')
@@ -49,27 +49,30 @@ def run_diagnostico_campeao(n_ativos=500, filter_low_liquidity=True, split_date=
         else:
             return taxa.diff().dropna()
 
-    df_teste = df[df['Data'] < split_date].copy()
-    if filter_low_liquidity and 'Faixa_Volume_ANBIMA' in df_teste.columns:
-        df_teste = df_teste[df_teste['Faixa_Volume_ANBIMA'] != 'Até 1MM'].copy()
+    # Banimento transversal idêntico ao DataPreprocessor: remove RDVT11 e ativos >= 95% na Faixa 3 IS
+    df_teste = df[(df['Data'] < split_date) & (df['Ticker'] != 'RDVT11')].copy()
+    if filter_low_liquidity and 'Faixa_Volume_ANBIMA' in df_teste.columns and not df_teste.empty:
+        mask_baixa = df_teste['Faixa_Volume_ANBIMA'] == 'Até 1MM'
+        taxa_iliquidez = mask_baixa.groupby(df_teste['Ticker']).mean()
+        tickers_banidos = taxa_iliquidez[taxa_iliquidez >= 0.95].index.tolist()
+        if tickers_banidos:
+            df_teste = df_teste[~df_teste['Ticker'].isin(tickers_banidos)].copy()
 
     contagem = df_teste.groupby('Ticker').size()
     # Pega todos os tickers ordenados por volume de observações
     all_tickers = contagem.sort_values(ascending=False).index.tolist()
+    meta = n_ativos if n_ativos is not None else len(all_tickers)
     
-    logger.info(f"Iniciando diagnóstico, meta: {n_ativos} ativos com EGARCH(1,1,1) t-Student...")
+    logger.info(f"Iniciando diagnóstico, meta: {meta} ativos com EGARCH(1,1,1) t-Student...")
     
     resultados = []
     
     # Usando tqdm_notebook ou tqdm clássico iterando, mas com break
-    pbar = tqdm(total=n_ativos, desc="Ativos Processados")
+    pbar = tqdm(total=meta, desc="Ativos Processados")
     
     for ticker in all_tickers:
-        if len(resultados) >= n_ativos:
+        if n_ativos is not None and len(resultados) >= n_ativos:
             break
-            
-        if ticker == 'RDVT11': 
-            continue
         
         df_ativo = df_teste[df_teste['Ticker'] == ticker].sort_values('Data').copy()
         idx_str = indexador_map.get(ticker, 'PRE')
@@ -88,6 +91,19 @@ def run_diagnostico_campeao(n_ativos=500, filter_low_liquidity=True, split_date=
                 dist='t', rescale=False
             )
             res = model.fit(disp='off', show_warning=False)
+
+            ar_phi = abs(float(res.params.get('Delta_Spread[1]', 0.0)))
+            alpha_1 = abs(float(res.params.get('alpha[1]', 0.0)))
+            gamma_1 = abs(float(res.params.get('gamma[1]', 0.0)))
+            if ar_phi >= 0.99 or alpha_1 > 50.0 or gamma_1 > 50.0 or not np.isfinite(res.loglikelihood):
+                model = arch_model(
+                    dados_ativo,
+                    mean='Zero',
+                    vol='EGARCH', p=1, o=1, q=1,
+                    dist='t', rescale=False
+                )
+                res = model.fit(disp='off', show_warning=False)
+
             residuos = res.std_resid.dropna()
             
             # Ljung-Box
