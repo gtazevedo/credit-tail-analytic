@@ -386,9 +386,25 @@ def run_validador_econometrico(
     # Extrai spec do campeão
     garch_spec = recommend_garch_spec(df_agg.rename(columns={'Nome do Modelo': 'Nome do Modelo'}))
 
-    # Gráfico comparativo
+    plot_torneio_garch(df_plot, n_avaliados=n_avaliados, filter_low_liquidity=filter_low_liquidity)
+
+    return df_agg, garch_spec
+
+
+def plot_torneio_garch(
+    df_agg: pd.DataFrame,
+    n_avaliados: int,
+    filter_low_liquidity: bool = True,
+) -> str:
+    """Gera e salva o gráfico comparativo do torneio GARCH sem título interno redundante."""
+    df_plot = df_agg.copy()
+    if 'Nome do Modelo' in df_plot.columns:
+        df_plot = df_plot.set_index('Nome do Modelo')
+    if 'Win_Rate_AIC_%' in df_plot.columns:
+        df_plot = df_plot.sort_values('Win_Rate_AIC_%', ascending=False)
+
     fig, ax = plt.subplots(figsize=(14, 7))
-    x     = range(len(df_plot))
+    x = range(len(df_plot))
     width = 0.35
 
     ax.bar([p - width / 2 for p in x], df_plot['Rank_Medio_AIC'],
@@ -408,11 +424,6 @@ def run_validador_econometrico(
     ax.set_ylim(0, max(df_plot['Rank_Medio_AIC'].max(), df_plot['Rank_Medio_BIC'].max()) + 3.0)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}".replace('.', ',')))
     ax.set_ylabel('Posição Média no Ranking (1 = Melhor)')
-    ax.set_title(
-        f'Torneio GARCH: Ranking Médio dos Modelos ({n_avaliados} Ativos)\n'
-        f'Período de Treino (In-Sample, < {split_date})'
-        + (' — Filtro de Liquidez (≥ 95% Faixa 3)' if filter_low_liquidity else '')
-    )
     ax.set_xticks(x)
     ax.set_xticklabels(df_plot.index, rotation=45, ha='right')
     ax.legend()
@@ -423,8 +434,7 @@ def run_validador_econometrico(
     plt.savefig(grafico_path, dpi=150)
     plt.close()
     logger.info(f"Gráfico salvo em: {grafico_path}")
-
-    return df_agg, garch_spec
+    return grafico_path
 
 
 if __name__ == '__main__':

@@ -16,6 +16,7 @@ as técnicas estatísticas aplicadas e os resultados esperados.
   [
     #block(below: 4pt, text(size: 8.5pt, weight: "bold", fill: rgb(15, 45, 95))[#title])
     #set text(size: 7.2pt)
+    #show raw: set text(size: 6.8pt)
     #set par(leading: 0.45em, justify: false, first-line-indent: 0pt)
     #align(top + left)[#content]
   ]
@@ -44,24 +45,24 @@ as técnicas estatísticas aplicadas e os resultados esperados.
     Regime latente de risco de crédito do ativo, classificado em Verde (Baixo Risco), Amarelo (Alerta) e Vermelho (Crise).
   ]),
   card("6. Variáveis de Entrada", [
-    Delta Spread diário, Taxa ajustada ao prazo ($S_t / ln("DU")$), Volatilidade condicional EGARCH-t, Expected Shortfall (99%) e Z-Score móvel de 60 dias.
+    13 variáveis candidatas derivadas de spread, volatilidade e cauda. Trio selecionado para agrupamento: `Taxa_ZScore` (60d), `Expected_Shortfall_99` e `ES_Lag5_Diff`. Variáveis intraday descartadas ex-ante.
   ]),
 
   card("7. Fontes de Dados", [
     Prévias públicas de negociação do sistema REUNE da ANBIMA, dados cadastrais via portal Debentures.com.br e séries macroeconômicas (CDI e IPCA) obtidas do Banco Central do Brasil por meio do pacote `python-bcb`.
   ]),
   card("8. Técnicas Estatísticas / ML", [
-    AR(1)-EGARCH(1,1)-t para volatilidade assimétrica; K-Means com agregação Borda Count; Gaussian HMM com regularização de Laplace e algoritmo de Viterbi; Ensemble ponderado.
+    AR(1)-EGARCH(1,1)-t; winsorização 1%/99% e `RobustScaler` no treino; K-Means com Borda Count; Gaussian HMM com regularização de Laplace e filtragem causal no Out-of-Sample; Ensemble (30% HMM e 70% K-Means).
   ]),
   card("9. Métricas de Avaliação", [
-    Validação estatística pelos testes de Kupiec POF e Christoffersen, combinada à avaliação financeira pelo Lead Time de antecipação, retorno acumulado líquido e p-valor via Block Bootstrap.
+    Testes de Kupiec POF e Christoffersen (VaR 99%); Lead Time em dias úteis (quarentena 180 du); retorno nominal líquido, Calmar Ratio, número de operações e bootstrap em blocos fixos de 20 du.
   ]),
 
   card("10. Entregáveis", [
     Pacote Python modular (`credit_tail_analytics`), pipeline de dados automatizado, base histórica tratada, relatórios analíticos de backtest e repositório de código aberto.
   ]),
   card("11. Impacto Esperado", [
-    Mitigação de perdas acentuadas em eventos de estresse corporativo, contenção de custos de transação pelo filtro de ruído e retorno superior ao portfólio passivo (Buy and Hold) validado por teste estatístico.
+    Redução de perdas em eventos de estresse corporativo com liquidação em $t+1$, controle de custos de giro e retorno acumulado nominal líquido superior ao Buy-and-Hold, com maior Calmar Ratio validado por bootstrap.
   ]),
   card("12. Restrições e Riscos", [
     Escassez de negociações diárias na maioria dos ativos, principalmente em períodos de estresse, custos operacionais de giro (50 bps) e alternância excessiva entre estados (flickering).

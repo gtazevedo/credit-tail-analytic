@@ -9,10 +9,10 @@ e inovações Normal e t-Student. A seleção elegeu o modelo com menor AIC em 5
 avaliadas para o universo de debêntures ($N=500$).
 
 #figure(
-  [#image("../imagens/comparacao_modelos_ranking_n772_True.png", width: 65%)
+  [#image("../imagens/comparacao_modelos_ranking_n772_True.png", width: 100%)
     #v(2pt)
     #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
-  caption: [Ranking Comparativo de Modelos GARCH por Menor AIC ($N=500$).]
+  caption: [Ranking Comparativo de Modelos GARCH por Menor AIC e BIC no Período de Treino ($N=772$).]
 ) <fig_ranking_garch>
 
 O modelo AR(1)-EGARCH(1,1) com inovação t-Student #cite(<nelson1991conditional>) obteve a maior taxa de seleção nos grupos amplos. Os parâmetros do modelo são estimados exclusivamente no período _In-Sample_ e fixados para a janela _Out-of-Sample_, com atualização recursiva da variância condicional restrita às observações passadas ($gamma < 0$):
@@ -24,10 +24,10 @@ condição necessária para a existência do segundo momento estatístico, além
 confirma aprovação de 86,4% no teste de Ljung-Box e 94,9% no ARCH-LM ($alpha = 5\%$).
 
 #figure(
-  [#image("../imagens/diagnostico_residuos_egarch.png", width: 45%)
+  [#image("../imagens/diagnostico_residuos_egarch.png", width: 68%)
     #v(2pt)
     #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
-  caption: [Taxa de aprovação dos testes de diagnóstico nos resíduos do EGARCH(1,1) t-Student.]
+  caption: [Taxa de aprovação dos testes de diagnóstico nos resíduos do EGARCH(1,1,1) t-Student ($N=772$).]
 ) <fig_diagnostico_residuos>
 
 == Agrupamento Não Supervisionado: K-Means
@@ -37,10 +37,10 @@ reflete a classificação ordinal de três níveis de criticidade adotada na ges
 O _Label Switching_ foi mitigado pela ordenação dos centroides segundo um vetor determinístico de polaridade de risco (volatilidade condicional e Z-Score).
 
 #figure(
-  [#image("../imagens/cluster_val_elbow_silhouette.png", width: 65%)
+  [#image("../imagens/cluster_val_elbow_silhouette.png", width: 100%)
     #v(2pt)
     #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
-  caption: [Elbow Method (Inércia Intra-Cluster) e Silhouette Score Médio por Número de Clusters ($k$).]
+  caption: [Elbow Method (Inércia Intra-Cluster) e Silhouette Score Médio por Número de Clusters ($k$) — IPCA.]
 ) <fig_cluster_validation>
 
 == Modelos Ocultos de Markov (HMM)
@@ -58,7 +58,7 @@ O modelo combinado integra a classificação estática do K-Means com a probabil
 visando maximizar o _Calmar Ratio_ (@fig_ensemble_sensitivity), métrica selecionada pela correlação de debêntures com o CDI e baixa dispersão diária de cotação.
 
 #figure(
-  [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 65%)
+  [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 92%)
     #v(2pt)
     #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Análise de Sensibilidade dos pesos do Ensemble no período In-Sample.]
@@ -81,7 +81,7 @@ nu_es = max(res_is.params.get('nu', 5.0), 2.05)
 q_t = stats.t.ppf(1 - alpha, df=nu)
 es_pad = (stats.t.pdf(q_t, df=nu) / alpha * (nu + q_t**2) / (nu - 1)) / np.sqrt(nu_es / (nu_es - 2))
 var_99, es_99 = cond_mean + cond_vol * model.distribution.ppf(1 - alpha, nu), cond_mean + cond_vol * es_pad
-cond_vol = cond_vol.mask(cond_vol > max(np.nanpercentile(cond_vol.iloc[:split_idx], 99) * 20.0, 0.05)).ffill()
+cond_vol = cond_vol.mask(cond_vol > max(np.nanpercentile(cond_vol.iloc[:split_idx], 99) * 20.0, 5.0)).ffill()
 
 # Gaussian HMM com suavização de Laplace e piso estocástico (regime.py)
 A = (trans_counts + 1.0) / (trans_counts + 1.0).sum(axis=1, keepdims=True)

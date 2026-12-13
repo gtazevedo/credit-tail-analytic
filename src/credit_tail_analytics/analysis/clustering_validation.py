@@ -100,10 +100,6 @@ def plot_elbow_silhouette(
     # Figura 1: Elbow + Silhouette lado a lado
     # ---------------------------------------------------------------
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
-    titulo_base = 'Validação do Número de Clusters (k)'
-    if title_suffix:
-        titulo_base += f' — {title_suffix}'
-    fig.suptitle(titulo_base, fontsize=13, fontweight='bold')
 
     # Elbow
     ax1.plot(ks, inertias, 'o-', color='steelblue', linewidth=2, markersize=8)

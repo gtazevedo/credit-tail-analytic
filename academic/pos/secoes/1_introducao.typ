@@ -22,5 +22,5 @@ enfrenta baixa liquidez, conforme sintetizado por #cite(<sheng2008liquidez>, for
 - Alguns investidores adquirem debêntures e as mantêm até o vencimento.
 
 Esses traços persistem nos dados obtidos, com volumes diários concentrados abaixo de R\$ 1 milhão e retenção até o vencimento #cite(<barra2021estudo>)#cite(<anbima2026recorde>). Por outro lado, 
-observa-se um alongamento dos prazos de emissão, visto que a amostra apresenta mediana de sete anos até o vencimento. Com prazos mais longos e baixa liquidez secundária, a identificação de regimes latentes 
-ajuda a detectar aumentos de risco antes de quedas acentuadas nos preços.
+observa-se um alongamento dos prazos de emissão, visto que a amostra registra mediana de 6,0 anos no prazo total de emissão e de 5,12 anos de prazo remanescente até o vencimento nas negociações secundárias. 
+Com prazos mais longos e baixa liquidez secundária, a identificação de regimes latentes ajuda a detectar aumentos de risco antes de quedas acentuadas nos preços.

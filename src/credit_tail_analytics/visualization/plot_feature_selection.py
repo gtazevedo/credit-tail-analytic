@@ -57,7 +57,6 @@ def plot_borda_ranking():
                 ha='left', va='center', color='black', fontsize=10)
 
     ax.set_xlabel('Borda Score', fontweight='bold', fontsize=12)
-    ax.set_title('Top 5 Subconjuntos de Variáveis (Feature Selection)', fontweight='bold', fontsize=13, pad=12)
     
     # Ajustes de eixo
     ax.set_xlim(0, borda_max * 1.38) # Dar espaço para o texto das métricas

@@ -58,7 +58,7 @@ digraph G {
         }
         
         features [
-            label="Engenharia de Atributos & Padronização\n• Spread equivalente e ajuste por prazo útil: S_t / ln(DU)\n• Z-Score causal móvel (60d) e Winsorização bilateral (1% / 99%)",
+            label="Engenharia de Atributos & Padronização\n• Spread equivalente, Taxa_ZScore (60d), VaR/ES 99% e ES_Lag5_Diff\n• Winsorização bilateral (1% / 99% IS) e RobustScaler",
             fillcolor="#ffffff"
         ];
         
@@ -88,13 +88,13 @@ digraph G {
                 fillcolor="#fef3c7"
             ];
             hmm [
-                label="Gaussian HMM (k=3)\nDependência temporal estocástica\nMatriz 3x3 c/ regularização Laplace\nProbabilidade latente de crise",
+                label="Gaussian HMM (k=3)\nDependência temporal estocástica\nMatriz 3x3 c/ regularização Laplace\nFiltragem causal Forward-Only (OOS)",
                 fillcolor="#fef3c7"
             ];
         }
         
         ensemble [
-            label="Ensemble Ponderado & Suavização Temporal\nScore = 0,70 × Prob_Crise_HMM + 0,30 × Prob_Crise_KMeans\nSuavização exponencial móvel (EMA span=21d) contra ruído de mercado",
+            label="Ensemble Ponderado & Suavização Temporal\nScore = 0,30 × Prob_Crise_HMM + 0,70 × Prob_Crise_KMeans\nSuavização exponencial móvel (EMA span=21d) contra ruído de mercado",
             fillcolor="#e0e7ff"
         ];
 
@@ -116,12 +116,12 @@ digraph G {
         bgcolor="#f0fdf4";
         
         backtest [
-            label="Simulador Tático de Carteira (Backtest Out-of-Sample)\n• Regras operacionais de desinvestimento (Vende Amarelo / Vende Vermelho)\n• Fricção transacional realista de 50 bps e quarentena de 180 dias úteis",
+            label="Simulador Tático de Carteira (Backtest Out-of-Sample)\n• Regras de desinvestimento (Vende Amarelo / Vende Vermelho) com execução em t+1\n• Fricção transacional de 50 bps e quarentena de 180 dias úteis",
             fillcolor="#dcfce7"
         ];
         
         auditoria [
-            label="Auditoria & Validação de Significância Estatística\n• 10.000 iterações de Block Bootstrap estacionário (teste de alfa vs Buy-and-Hold)\n• Métricas de desempenho: Calmar Ratio, Drawdown e Lead Time de Alerta",
+            label="Auditoria & Validação de Significância Estatística\n• 10.000 iterações de Block Bootstrap em blocos fixos de 20 du (alfa vs Buy-and-Hold)\n• Métricas de desempenho: Calmar Ratio, Drawdown, Turnover e Lead Time",
             fillcolor="#bbf7d0"
         ];
 
@@ -151,13 +151,15 @@ A classe `CreditRiskEngine` (`risk_pipeline.py`) orquestra as etapas de modelage
 df_vol = VolatilityEstimator().build_volatility_features(df_clean, split_date)
 df_res = pd.merge(RegimeClassifier().run_kmeans_regimes(df_vol, split_date, features),
                   RegimeClassifier().run_hmm_regimes(df_vol, split_date, features), on=['Ticker', 'Data', 'Indexador_Grupo'])
-score = (0.70 * df_res['Prob_Crise_HMM'].fillna(0) + 0.30 * df_res['Prob_Crise_KMeans'].fillna(0)) * 100
-df_res['Credit_Tail_Risk_Score'] = score.groupby(df_res['Ticker']).transform(lambda x: x.ewm(span=21).mean())
+score = (0.30 * df_res['Prob_Crise_HMM'].fillna(0) + 0.70 * df_res['Prob_Crise_KMeans'].fillna(0)) * 100
+df_res['Credit_Tail_Risk_Score'] = score.groupby(df_res['Ticker']).transform(
+    lambda x: x.ewm(span=21, min_periods=1, adjust=False).mean()
+)
 ```
 
 A execução no terminal confirma a aderência das fases:
 
 ```text
-[INFO] EGARCH(1,1)-t: 100% convergência (LB: 86.4%, ARCH: 94.9%) | Ensemble ótimo (w_HMM=0.70, Calmar=1.603)
-[INFO] Out-of-Sample: KM Vende Amarelo Retorno=36.18% vs B&H=22.42% | Block Bootstrap p=0.0416 (p<0.05)
+[INFO] EGARCH(1,1)-t (N=772): LB=67.5%, ARCH-LM=95.5% | Ensemble ótimo IS (w_HMM=0.30, Calmar=1.268)
+[INFO] OOS: B&H=22.34% | HMM Vende Amarelo=35.61% (p=0.0475) | Ensemble=29.10% (Calmar=1.783, p=0.0310)
 ```

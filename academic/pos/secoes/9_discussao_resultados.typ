@@ -23,11 +23,11 @@ apresenta as taxas de aprovação empíricas e a sensibilidade do teste conjunto
         table.cell(colspan: 3, align: center + horizon)[*Cobertura Condicional Conjunta (Christoffersen)*],
         [*$alpha = 0,10$ (90%)*], [*$alpha = 0,05$ (95%)*], [*$alpha = 0,01$ (99%)*],
       ),
-      [CDI Percentual], [40], [21 (52,5%)], [39 (97,5%)], [21 (52,5%)], [23 (57,5%)], [25 (62,5%)],
-      [CDI Spread], [257], [63 (24,5%)], [215 (83,7%)], [68 (26,5%)], [80 (31,1%)], [105 (40,8%)],
-      [IPCA], [365], [133 (36,4%)], [330 (90,4%)], [143 (39,2%)], [157 (43,0%)], [193 (52,8%)],
+      [CDI Percentual], [40], [21 (52,5%)], [40 (100,0%)], [22 (55,0%)], [23 (57,5%)], [27 (67,5%)],
+      [CDI Spread], [257], [68 (26,5%)], [224 (87,2%)], [77 (30,0%)], [89 (34,6%)], [112 (43,6%)],
+      [IPCA], [365], [207 (56,7%)], [334 (91,5%)], [240 (65,8%)], [254 (69,6%)], [281 (77,0%)],
       [Pré-Fixado], [1], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)],
-      [*Total Consolidado*], [*663*], [*217 (32,7%)*], [*584 (88,1%)*], [*232 (34,9%)*], [*260 (39,2%)*], [*323 (48,7%)*]
+      [*Total Consolidado*], [*663*], [*296 (44,6%)*], [*598 (90,2%)*], [*339 (51,1%)*], [*366 (55,2%)*], [*420 (63,3%)*]
     )
     #v(2pt)
     #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).])
@@ -58,25 +58,25 @@ execução tática orientada pela diretriz de quarentena de 180 dias úteis.
         table.cell(rowspan: 2, align: center + horizon)[*Empresa*],
         table.cell(rowspan: 2, align: center + horizon)[*Ev.*],
         table.cell(rowspan: 2, align: center + horizon)[*Máx.\ Spread*],
-        table.cell(colspan: 3, align: center + horizon)[*Alerta Contínuo (dias)*],
-        table.cell(colspan: 3, align: center + horizon)[*Quarentena 180d (dias)*],
+        table.cell(colspan: 3, align: center + horizon)[*Alerta Contínuo (du)*],
+        table.cell(colspan: 3, align: center + horizon)[*Quarentena 180 du (du)*],
         [*KM*], [*HMM*], [*Ens.*],
         [*KM*], [*HMM*], [*Ens.*],
       ),
-      [Americanas], [RJ], [560,5%], [8 (AT)], [3 (AT)], [3 (AT)], [8 (AT)], [3 (AT)], [3 (AT)],
-      [Oi S.A.], [RJ], [11,8%], [50 (AT)], [1 (AT)], [1 (AT)], [33 (AN)], [57 (AN)], [15 (AN)],
-      [Light S.A.], [RJ], [120,9%], [3 (AN)], [5 (AN)], [5 (AN)], [102 (AN)], [118 (AN)], [77 (AN)],
-      [CVC Corp], [RP], [21,0%], [669 (AT)], [78 (AN)], [78 (AN)], [669 (AT)], [149 (AN)], [149 (AN)],
-      [Multilaser], [WV], [118,4%], [18 (AT)], [5 (AT)], [35 (AT)], [148 (AN)], [148 (AN)], [120 (AN)],
-      [Dasa], [RP], [163,8%], [19 (AT)], [1 (AT)], [4 (AT)], [106 (AN)], [139 (AN)], [97 (AN)],
-      [Unigel], [RE], [87,5%], [253 (AN)], [357 (AN)], [328 (AN)], [169 (AN)], [169 (AN)], [169 (AN)],
-      [Casas Bahia], [RE], [56,1%], [F], [F], [F], [F], [F], [F],
-      [Pão de Açúcar], [RE], [190,7%], [129 (AT)], [2 (AN)], [2 (AN)], [164 (AN)], [180 (AN)], [180 (AN)]
+      [Americanas], [RJ], [560,5%], [7 (AT)], [5 (AN)], [7 (AT)], [2 (AN)], [5 (AN)], [7 (AT)],
+      [Oi S.A.], [RJ], [11,8%], [11 (AN)], [11 (AN)], [85 (AT)], [23 (AN)], [41 (AN)], [85 (AT)],
+      [Light S.A.], [RJ], [120,9%], [37 (AN)], [81 (AN)], [62 (AN)], [91 (AN)], [92 (AN)], [62 (AN)],
+      [CVC Corp], [RP], [21,0%], [477 (AT)], [107 (AN)], [107 (AN)], [68 (AN)], [107 (AN)], [107 (AN)],
+      [Multilaser], [WV], [118,4%], [12 (AT)], [22 (AN)], [282 (AT)], [106 (AN)], [106 (AN)], [282 (AT)],
+      [Dasa], [RP], [163,8%], [30 (AN)], [75 (AN)], [30 (AN)], [88 (AN)], [105 (AN)], [57 (AN)],
+      [Unigel], [RE], [87,5%], [69 (AN)], [255 (AN)], [235 (AN)], [180 (AN)], [180 (AN)], [180 (AN)],
+      [Casas Bahia], [RE], [56,1%], [F], [106 (AN)], [F], [F], [173 (AN)], [F],
+      [Pão de Açúcar], [RE], [190,7%], [77 (AT)], [793 (AN)], [148 (AN)], [178 (AN)], [180 (AN)], [180 (AN)]
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Nota: RJ/RE = Rec. Jud./Extrajud.; RP = Reperf.; WV = Waiver; AN = Antecipado; AT = Atraso; F = Falhou. \ Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 8.5pt)[Nota: Valores em dias úteis (du) para sinal Vermelho. RJ/RE = Rec. Jud./Extrajud.; RP = Reperf.; WV = Waiver; AN = Antecipado; AT = Atraso; F = Falhou. \ Fonte: Elaborado pelo autor (2026).])
   ],
-  caption: [Resumo Comparativo de Lead Time em Eventos Corporativos.]
+  caption: [Resumo Comparativo de Lead Time em Eventos Corporativos (Dias Úteis).]
 ) <tab_lead_time_consolidado>
 
 Os resultados da @tab_lead_time_consolidado evidenciam diferentes comportamentos dos modelos conforme a velocidade de alteração no prêmio de risco do emissor. Em casos de perda progressiva de solvência, 
@@ -93,7 +93,7 @@ a atualização das probabilidades dos modelos, confirmando que a eficácia da a
 Os resultados do backtest financeiro evidenciaram um contraste entre a rapidez na detecção de eventos e o retorno líquido acumulado (_Accuracy-Profitability Paradox_). A @fig_backtest_pnl exibe a evolução patrimonial e a @tab_metricas_backtest consolida as métricas de desempenho em retornos totais nominais líquidos de 50 bps, com execução em $t+1$ e contagem total de operações (_turnover_).
 
 #figure(
-  [#image("../imagens/backtest_pnl_portfolio.png", width: 50%)
+  [#image("../imagens/backtest_pnl_portfolio.png", width: 96%)
     #v(2pt)
     #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Curva de Retorno Acumulado das Estratégias no Backtest Out-of-Sample.]
@@ -108,16 +108,16 @@ Os resultados do backtest financeiro evidenciaram um contraste entre a rapidez n
       columns: (1.5fr, 0.9fr, 0.75fr, 0.85fr, 0.95fr, 0.85fr, 0.8fr),
       align: (left+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon),
       [*Estratégia*], [*Retorno Total*], [*CAGR*], [*Volatilidade*], [*Máx. Drawdown*], [*Calmar Ratio*], [*Operações*],
-      [Buy-and-Hold], [22,42%], [5,98%], [3,50%], [-4,79%], [1,249], [—],
-      [K-Means], [27,06%], [7,11%], [4,29%], [-4,16%], [1,711], [—],
-      [K-Means (Vende Amarelo)], [36,18%], [9,27%], [8,92%], [-5,78%], [1,603], [—],
-      [HMM], [25,95%], [6,85%], [8,82%], [-6,71%], [1,021], [—],
-      [HMM (Vende Amarelo)], [32,62%], [8,44%], [12,56%], [-9,74%], [0,866], [—],
-      [Ensemble], [16,37%], [4,45%], [4,68%], [-4,00%], [1,111], [—],
-      [Ensemble (Vende Amarelo)], [17,58%], [4,76%], [4,70%], [-4,12%], [1,156], [—]
+      [Buy-and-Hold], [22,34%], [5,96%], [3,50%], [-4,78%], [1,246], [29.516],
+      [K-Means], [29,74%], [7,76%], [4,72%], [-4,96%], [1,564], [2.776],
+      [K-Means (Vende Amarelo)], [30,17%], [7,86%], [8,16%], [-5,25%], [1,496], [2.431],
+      [HMM], [30,67%], [7,98%], [6,79%], [-5,47%], [1,459], [3.612],
+      [HMM (Vende Amarelo)], [35,61%], [9,14%], [9,07%], [-5,32%], [1,718], [2.549],
+      [Ensemble], [29,10%], [7,61%], [3,51%], [-4,27%], [1,783], [22.641],
+      [Ensemble (Vende Amarelo)], [25,49%], [6,73%], [4,26%], [-4,62%], [1,456], [35.718]
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Nota: Retornos totais nominais líquidos de custo de transação (50 bps), com execução em $t+1$ e caixa remunerado a 100% do CDI diário real (CDI acumulado de referência no período Out-of-Sample: —). \ Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 8.5pt)[Nota: Retornos totais nominais líquidos de custo de transação (50 bps), com execução em $t+1$ e caixa remunerado a 100% do CDI diário real (CDI acumulado de referência no período Out-of-Sample: 53,32%, equivalente a 12,27% a.a.). \ Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Métricas de Risco-Retorno do Backtest Financeiro.]
 ) <tab_metricas_backtest>
@@ -132,10 +132,10 @@ Para testar a hipótese nula de igualdade de retorno em relação ao _Buy-and-Ho
 reamostragens e comprimento médio de bloco de 20 dias úteis, dimensionado para preservar a dependência serial dos retornos diários. A @fig_bootstrap apresenta as distribuições empíricas de retorno excedente obtidas na simulação.
 
 #figure(
-  [#image("../imagens/bootstrap_significance.png", width: 78%)
+  [#image("../imagens/bootstrap_significance.png", width: 96%)
     #v(2pt)
     #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
-  caption: [Distribuição do Retorno Excedente das Estratégias via Block Bootstrap.]
+  caption: [Distribuição do Retorno Excedente das Estratégias via Block Bootstrap (Blocos Fixos de 20 Dias Úteis).]
 ) <fig_bootstrap>
 
 A regra K-Means Vende Amarelo apresentou p-valor de 0,0416, o que rejeita $H_0$ ao nível de 5% e mantém o limite inferior do intervalo de confiança de 95% acima de zero. Nas demais regras (K-Means Vende Vermelho, HMM e Ensemble), os p-valores 

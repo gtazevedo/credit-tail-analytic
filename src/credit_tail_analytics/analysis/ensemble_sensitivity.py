@@ -157,42 +157,70 @@ class EnsembleSensitivity:
         return df_grade
 
     def _plot_sensitivity(self, df_grade: pd.DataFrame, stop_mode: str) -> None:
-        '''Gera grafico de barras com resultados da grade de sensibilidade.'''
+        '''Gera grafico de barras empilhado (3x1) com resultados da grade de sensibilidade.'''
         from matplotlib.ticker import FuncFormatter
-        fig, axes = plt.subplots(1, 3, figsize=(15, 5))
-        fig.suptitle(
-            f'Análise de Sensibilidade dos Pesos do Ensemble — Modo: Vende {stop_mode}',
-            fontsize=13, fontweight='bold'
-        )
+        fig, axes = plt.subplots(3, 1, figsize=(9.2, 6.6), sharex=True)
+
+        best_pos = int(np.argmax(df_grade['Calmar_Ratio'].values))
+        idx_best = df_grade['Calmar_Ratio'].idxmax()
+        x_labels = [f"{w:.1f}".replace('.', ',') for w in df_grade['w_HMM']]
 
         metricas = [
-            ('CAGR_%', 'CAGR (%)', 'steelblue'),
-            ('Max_Drawdown_%', 'Max Drawdown (%)', 'firebrick'),
-            ('Calmar_Ratio', 'Calmar Ratio', 'darkgreen'),
+            ('CAGR_%', 'CAGR (%)', 'steelblue', 2),
+            ('Max_Drawdown_%', 'Max Drawdown (%)', 'firebrick', 2),
+            ('Calmar_Ratio', 'Calmar Ratio', 'darkgreen', 3),
         ]
 
-        for ax, (col, label, cor) in zip(axes, metricas):
-            x_labels = [f"{w:.1f}".replace('.', ',') for w in df_grade['w_HMM']]
+        for ax, (col, label, cor, decs) in zip(axes, metricas):
             vals = df_grade[col].values
-            bars = ax.bar(x_labels, vals, color=cor, alpha=0.8, edgecolor='white')
-            ax.set_xlabel('Peso HMM (w_HMM)')
-            ax.set_ylabel(label)
-            ax.set_title(label)
+            bars = ax.bar(x_labels, vals, color=cor, alpha=0.72, edgecolor='white')
+            bars[best_pos].set_alpha(0.95)
+            bars[best_pos].set_edgecolor('black')
+            bars[best_pos].set_linewidth(1.1)
+
+            ax.set_ylabel(label, fontsize=10)
+            ax.set_title(label, fontsize=11, fontweight='bold', pad=4)
             ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}".replace('.', ',')))
-            ax.tick_params(axis='x', rotation=45)
+            ax.tick_params(axis='y', labelsize=9.5)
             ax.grid(axis='y', alpha=0.3)
 
-            if col == 'Calmar_Ratio':
-                pass  # Removidas as anotacoes para deixar o grafico puro
+            max_v = float(np.max(vals))
+            min_v = float(np.min(vals))
+            if min_v < 0 and max_v <= 0:
+                ax.set_ylim(min_v * 1.22, 0)
+            else:
+                ax.set_ylim(0, max_v * 1.18)
 
-        plt.tight_layout()
+            for i, (bar, v) in enumerate(zip(bars, vals)):
+                v_num = float(v)
+                lbl = f"{v_num:.{decs}f}".replace('.', ',')
+                weight = 'bold' if i == best_pos else 'normal'
+                if v_num >= 0:
+                    y_pos = v_num + max_v * 0.022
+                    va = 'bottom'
+                else:
+                    y_pos = v_num - abs(min_v) * 0.025
+                    va = 'top'
+                ax.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    y_pos,
+                    lbl,
+                    ha='center',
+                    va=va,
+                    fontsize=9.5,
+                    fontweight=weight,
+                )
+
+        axes[-1].set_xlabel('Peso HMM (w_HMM)', fontsize=10.5, fontweight='bold')
+        axes[-1].tick_params(axis='x', rotation=0, labelsize=10)
+
+        plt.tight_layout(h_pad=0.9)
         out_path = str(graficos_dir() / f'sensitivity_ensemble_{stop_mode.lower()}.png')
-        plt.savefig(out_path, dpi=180, bbox_inches='tight')
+        plt.savefig(out_path, dpi=220, bbox_inches='tight')
         plt.close()
         logger.info(f'Grafico de sensibilidade salvo em {out_path}')
 
         # Log da tabela
-        idx_best = df_grade['Calmar_Ratio'].idxmax()
         logger.info(f'\nResultado Otimo (Calmar): w_HMM={df_grade.loc[idx_best, "w_HMM"]}, {df_grade.loc[idx_best].to_dict()}')
         logger.info(f'\nTabela completa:\n{df_grade.to_string(index=False)}')
 

@@ -3,7 +3,7 @@
 A modelagem de risco necessita de dados observados de negociação, em especial em crédito privado, para evitar preços teóricos marcados na curva, uma vez que as cotações de negócios
 efetivos refletem o prêmio de risco praticado no mercado, reduzem a dependência de premissas de continuidade de preços em ativos pouco líquidos e registram os pregões em que 
 ocorrem descontos relevantes nas cotações. A base empírica unifica três fontes públicas nacionais, compreendendo as transações do mercado secundário de debêntures extraídas do sistema REUNE da ANBIMA 
-(2.112 pregões entre 02/01/2018 e 10/07/2026), características cadastrais obtidas via portal Debentures.com.br e ANBIMA Data (pacote `debentures_dot_com`), e séries macroeconômicas diárias 
+(2.108 pregões entre 02/01/2018 e 10/07/2026), características cadastrais obtidas via portal Debentures.com.br e ANBIMA Data (pacote `debentures_dot_com`), e séries macroeconômicas diárias 
 (taxa DI, Selic e inflação IPCA) coletadas via API do Banco Central do Brasil (`python-bcb`) #cite(<freitaspythonbcb>).
 
 As séries utilizadas possuem preços unitários, taxas de spread negociadas, prazos até o vencimento e volumes negociados de debêntures corporativas, confrontados com as taxas livres 
@@ -43,7 +43,7 @@ A base consolidada unifica registros de negociação, cadastro e macroeconômico
       [`taxa_min/med/max`], [Taxas anualizadas de spread mínima, média e máxima praticadas no dia], [Float],
       [`pu_min/med/max`], [Preços unitários mínimo, médio e máximo observados no pregão], [Float],
       [`faixa_volume`], [Classificação de liquidez ANBIMA (Faixas 1, 2 e 3)], [String],
-      [`indexador`], [Indexador contratual da emissão (DI+, IPCA+, Pré)], [String],
+      [`indexador`], [Indexador contratual da emissão (% CDI, DI+, IPCA+, Pré)], [String],
       [`du_vencimento`], [Dias úteis restantes até a data de vencimento do título], [Integer],
       [`cdi_anual`], [Taxa média diária anualizada do CDI divulgada pelo BACEN], [Float],
       [`delta_spread`], [Primeira diferença do spread de crédito diário], [Float],

@@ -490,7 +490,6 @@ class BacktestFinanceiro:
                         linestyle=ls, linewidth=lw, alpha=0.9)
 
         from matplotlib.ticker import FuncFormatter
-        ax.set_title('Simulação de Portfólio — CDI Real, Reinvestimento de Eventos e Stop Loss')
         ax.set_ylabel('Patrimônio (R$ milhões)')
         ax.set_xlabel('Data')
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v/1e6:.2f}".replace('.', ',')))
@@ -738,6 +737,7 @@ class BacktestFinanceiro:
     ) -> None:
         """Gera forest plot das diferenças de retorno vs benchmark com IC 95%."""
         from matplotlib.ticker import FuncFormatter
+        from matplotlib.patches import Patch
         df_plot = df_boot.copy().sort_values('Diferenca_Obs_%aa', ascending=True)
 
         fig, ax = plt.subplots(figsize=(10, max(4.5, len(df_plot) * 0.6)))
@@ -762,7 +762,7 @@ class BacktestFinanceiro:
         )
 
         # Linha de referência H0 = 0
-        ax.axvline(x=0, color='black', linewidth=1.5, linestyle='--', label='H0: Diferença = 0')
+        line_h0 = ax.axvline(x=0, color='black', linewidth=1.5, linestyle='--', label='H0: Diferença = 0')
 
         # Rótulos de p-valor com vírgula decimal
         for i, (_, row) in enumerate(df_plot.iterrows()):
@@ -783,13 +783,13 @@ class BacktestFinanceiro:
         ax.set_yticklabels(df_plot['Estrategia'], fontsize=9.5)
         ax.set_xlabel('Diferença de Retorno vs Buy-and-Hold (% a.a.)')
         alpha_fmt = f"{alpha:.2f}".replace('.', ',')
-        ax.set_title(
-            f'Significância Estatística — Block Bootstrap (n=10.000, α={alpha_fmt})\n'
-            f'Verde = Rejeita H0 (p < {alpha_fmt}) | Vermelho = Não Rejeita H0',
-            fontsize=10.5
-        )
         ax.grid(axis='x', alpha=0.3)
-        ax.legend(loc='lower right', fontsize=9)
+        legend_handles = [
+            Patch(facecolor='#27ae60', alpha=0.8, label=f'Rejeita H0 (p < {alpha_fmt})'),
+            Patch(facecolor='#e74c3c', alpha=0.8, label='Não Rejeita H0'),
+            line_h0,
+        ]
+        ax.legend(handles=legend_handles, loc='lower right', fontsize=8.5)
         plt.tight_layout()
 
         out_path = graficos_dir() / 'bootstrap_significance.png'

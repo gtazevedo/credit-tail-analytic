@@ -143,7 +143,6 @@ def run_diagnostico_campeao(n_ativos=None, filter_low_liquidity=True, split_date
     
     ax.set_ylim(0, 110)
     ax.set_ylabel('Proporção de Ativos Aprovados (%)', fontweight='bold')
-    ax.set_title(f'Diagnóstico de Resíduos: EGARCH(1,1,1) t-Student\n(Amostra: {len(df_res)} debêntures)', fontweight='bold')
     
     for bar in bars:
         yval = bar.get_height()
