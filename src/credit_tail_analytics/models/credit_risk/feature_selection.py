@@ -209,7 +209,7 @@ class FeatureSelector:
         max_features: int = 3,
         n_jobs: int = 2,
         required_features: list = None,
-        max_corr: Optional[float] = 0.90,
+        max_corr: Optional[float] = 0.70,
         require_risk_level: bool = True,
     ) -> pd.DataFrame:
         """

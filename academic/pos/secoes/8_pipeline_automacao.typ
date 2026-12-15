@@ -5,22 +5,25 @@ Para assegurar que a coleta de dados, a estimação econométrica e as simulaç�
 == Definição da Ferramenta de Orquestração de Pipeline do Fluxo de Trabalho <sec_ferramenta_pipeline>
 
 A automação baseia-se no pacote modular `credit_tail_analytics`, gerenciado via `Poetry`. A estrutura garante a reprodutibilidade dos resultados por meio de versões fixas de pacotes e sementes pseudoaleatórias, 
-viabilizando a execução local sem dependência de serviços em nuvem e permitindo acoplamento futuro com Airflow ou MLflow.
+o que viabiliza a execução local sem dependência de serviços em nuvem e permite acoplamento futuro com Airflow ou MLflow.
 
 == Modelo do Fluxo de Trabalho <sec_modelo_fluxo>
 
-O fluxo de atividades compreende etapas sequenciais integradas, desde a ingestão até a auditoria financeira (@fig_pipeline_fluxo).
+O fluxo de atividades compreende etapas sequenciais integradas, desde a ingestão até a auditoria financeira (@fig_pipeline_fluxo). O processamento divide-se em três módulos sequenciais: ingestão e 
+estimação do EGARCH-t com dados da ANBIMA e do BACEN; calibração dos modelos K-Means e HMM com cômputo da pontuação do ensemble; e execução do backtest financeiro com validação por _bootstrap_ 
+em blocos contíguos fixos de 20 dias úteis (10.000 iterações).
 
 #import "@preview/diagraph:0.3.2": raw-render
 
 #figure(
+  placement: top,
   [#pad(bottom: 0.2em,
     raw-render(
 ```dot
 digraph G {
     rankdir=TB;
-    nodesep=0.20;
-    ranksep=0.20;
+    nodesep=0.14;
+    ranksep=0.13;
     compound=true;
     newrank=true;
     
@@ -32,7 +35,7 @@ digraph G {
         style="rounded,filled",
         color="#94a3b8",
         penwidth=0.7,
-        margin="0.08,0.05"
+        margin="0.06,0.04"
     ];
     edge [
         fontname="Arial",
@@ -63,13 +66,13 @@ digraph G {
         ];
         
         egarch [
-            label="Motor Econométrico AR(1)-EGARCH(1,1)-t\nVolatilidade condicional σ_t, resíduos z_t e cauda analítica (VaR/ES 99%)\nTrava de variância máxima e piso de graus de liberdade (ν ≥ 2,05)",
+            label="Módulo Econométrico AR(1)-EGARCH(1,1,1)-t\nVolatilidade condicional σ_t, resíduos z_t e cauda analítica (VaR/ES 99%)\nLimite superior de variância e limite inferior de graus de liberdade (ν ≥ 2,05)",
             fillcolor="#f1f5f9"
         ];
 
         anbima -> features;
         bacen -> features;
-        features -> egarch [label=" Séries higienizadas"];
+        features -> egarch [label=" Séries tratadas"];
     }
 
     // Bloco 2: Modelagem de Regimes e Ensemble
@@ -94,7 +97,7 @@ digraph G {
         }
         
         ensemble [
-            label="Ensemble Ponderado & Suavização Temporal\nScore = 0,30 × Prob_Crise_HMM + 0,70 × Prob_Crise_KMeans\nSuavização exponencial móvel (EMA span=21d) contra ruído de mercado",
+            label="Ensemble Ponderado & Suavização Temporal\nScore = 0,30 × Prob_Crise_HMM + 0,70 × Prob_Crise_KMeans\nSuavização exponencial móvel (EMA, span=21d)",
             fillcolor="#e0e7ff"
         ];
 
@@ -116,7 +119,7 @@ digraph G {
         bgcolor="#f0fdf4";
         
         backtest [
-            label="Simulador Tático de Carteira (Backtest Out-of-Sample)\n• Regras de desinvestimento (Vende Amarelo / Vende Vermelho) com execução em t+1\n• Fricção transacional de 50 bps e quarentena de 180 dias úteis",
+            label="Simulador Tático de Carteira (Backtest Out-of-Sample)\n• Regras de desinvestimento (Vende Amarelo / Vende Vermelho) com execução em t+1\n• Custo de transação de 50 bps e quarentena de 180 dias úteis",
             fillcolor="#dcfce7"
         ];
         
@@ -138,12 +141,10 @@ digraph G {
   caption: [Diagrama do Fluxo de Atividades do Pipeline de Risco e Backtest.]
 ) <fig_pipeline_fluxo>
 
-O processamento divide-se em três módulos sequenciais: ingestão e estimação do EGARCH-t com dados ANBIMA e BACEN; calibração dos modelos K-Means e HMM com cômputo da pontuação do ensemble; e execução do backtest financeiro com validação por Block Bootstrap (10.000 iterações).
-
 == Códigos/telas <sec_codigos_telas>
 
 A estrutura é modularizada em `data/` (coleta e cadastro), `models/` (volatilidade e regimes), `analysis/` (backtest e bootstrap) e `visualization/` (relatórios diagnósticos). 
-Toda a implementação se encontra em código aberto no link #link("https://github.com/gtazevedo/credit-tail-analytic")[https://github.com/gtazevedo/credit-tail-analytic].
+Toda a implementação se encontra em código aberto no endereço #link("https://github.com/gtazevedo/credit-tail-analytic")[https://github.com/gtazevedo/credit-tail-analytic].
 
 A classe `CreditRiskEngine` (`risk_pipeline.py`) orquestra as etapas de modelagem e consolidação:
 
@@ -160,6 +161,6 @@ df_res['Credit_Tail_Risk_Score'] = score.groupby(df_res['Ticker']).transform(
 A execução no terminal confirma a aderência das fases:
 
 ```text
-[INFO] EGARCH(1,1)-t (N=772): LB=67.5%, ARCH-LM=95.5% | Ensemble ótimo IS (w_HMM=0.30, Calmar=1.268)
+[INFO] EGARCH(1,1,1)-t (N=772): LB=67.5%, ARCH-LM=95.5% | Ensemble ótimo IS (w_HMM=0.30, Calmar=1.268)
 [INFO] OOS: B&H=22.34% | HMM Vende Amarelo=35.61% (p=0.0475) | Ensemble=29.10% (Calmar=1.783, p=0.0310)
 ```

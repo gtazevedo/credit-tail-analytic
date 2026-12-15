@@ -1,14 +1,14 @@
-#pagebreak(weak: true)
 = Análise e Exploração dos Dados <sec_analise_exploratoria>
 
-A análise exploratória avaliou o comportamento empírico dos spreads e testou premissas estatísticas necessárias para fundamentar a modelagem econométrica, orientando o diagnóstico de estacionariedade e 
-a seleção do subconjunto ideal de variáveis para os algoritmos de agrupamento.
+A análise exploratória avaliou o comportamento empírico dos spreads e testou premissas estatísticas necessárias para fundamentar a modelagem econométrica e subsidiar o diagnóstico de estacionariedade e 
+a seleção do subconjunto de variáveis para os algoritmos de agrupamento.
 
 == Propriedades Estatísticas e Diagnóstico de Cauda
 
-As séries históricas de retornos de spread exibem desvios acentuados em relação à normalidade. No período _In-Sample_, as variações diárias apresentaram excesso de curtose de $2.683,30$, indicando eventos extremos e 
-caudas pesadas que afastam a hipótese de distribuição gaussiana. Todavia, a variável padronizada `Taxa_ZScore`, resultante do filtro causal, reduziu o excesso de curtose para $1,18$. A @tab_descritiva apresenta as estatísticas 
-descritivas das variáveis selecionadas para o espaço de estados no período _In-Sample_ (2018 a 2022).
+As séries históricas de retornos de spread exibem desvios elevados em relação à normalidade. No período _In-Sample_, as variações diárias (`Delta_Spread`) apresentaram excesso de curtose de $6.926,07$, 
+o que evidencia eventos extremos e caudas pesadas incompatíveis com a hipótese gaussiana. A variável padronizada `Taxa_ZScore`, obtida pelo filtro causal de 60 dias, reduziu o excesso de curtose para $1,06$ 
+na série bruta e para $-0,10$ após a winsorização. A @tab_descritiva apresenta as estatísticas descritivas das variáveis de entrada e de referência no período _In-Sample_ (2018 a 2022), antes e depois da 
+winsorização bilateral nos percentis 1% e 99%.
 
 #figure(
   [
@@ -35,13 +35,17 @@ descritivas das variáveis selecionadas para o espaço de estados no período _I
   caption: [Estatísticas Descritivas das Variáveis de Entrada e Referência no Período In-Sample (2018 a 2022).]
 ) <tab_descritiva>
 
-O afastamento entre médias e medianas nas variáveis de volatilidade e cauda quantifica a assimetria gerada por variações discretas e pouco frequentes nas cotações. As métricas `VaR_99` e `Expected_Shortfall_99` adotam convenção de sinal positivo (valores maiores ou iguais a zero), pois medem a perda esperada pela abertura adversa do spread na cauda superior de `Delta_Spread`. A variável `Taxa_ZScore` apresenta excesso de curtose moderado ($1,18$), 
-situado no intervalo $[-2, +2]$ indicado por #cite(<hair2010multivariate>, form: "prose") para premissas de normalidade assintótica, o que favorece a convergência na estimação das matrizes de covariância do HMM.
+O afastamento entre médias e medianas nas variáveis de volatilidade e cauda quantifica a assimetria gerada por variações discretas e pouco frequentes nas cotações. A winsorização bilateral nos percentis 1% e 99% reduziu o 
+excesso de curtose de `Expected_Shortfall_99` de $2.047,05$ para $260,81$ e o de `ES_Lag5_Diff` de $5.266,99$ para $151,15$, o que atenua a influência de observações extremas sobre a formação dos agrupamentos. As métricas 
+`VaR_99` e `Expected_Shortfall_99` adotam convenção de sinal positivo (valores maiores ou iguais a zero), pois mensuram a perda esperada decorrente da abertura adversa do spread na cauda superior de `Delta_Spread`. A variável 
+`Taxa_ZScore` apresenta excesso de curtose moderado ($1,06$ na série bruta e $-0,10$ na série winsorizada), situado no intervalo $[-2, +2]$ indicado por #cite(<hair2010multivariate>, form: "prose") para premissas de normalidade 
+assintótica, o que favorece a convergência na estimação das matrizes de covariância do HMM.
 
 == Teste de Estacionariedade dos Spreads (ADF)
 
-A modelagem de volatilidade condicional pressupõe séries estacionárias em covariância. Aplicou-se o Teste de Dickey-Fuller Aumentado (ADF) com intercepto e número de defasagens selecionado pelo critério AIC sobre as 529 
-debêntures para testar a hipótese nula de raiz unitária ($H_0$). A @tab_adf apresenta os resultados por indexador ($alpha = 5\%$).
+A modelagem de volatilidade condicional pressupõe séries estacionárias em covariância. Aplicou-se o Teste de Dickey-Fuller Aumentado (ADF) com intercepto e defasagens selecionadas pelo critério AIC no período _In-Sample_ 
+(@tab_funil_amostral): dentre os 923 ativos do universo unificado, 896 atingiram ao menos 30 observações em nível (`Taxa_Ativo`) e 889 mantiveram o mínimo de 30 observações após a primeira diferença (`Delta_Spread`), 
+uma vez que 7 séries situadas exatamente no limiar de 30 pregões perderam uma observação na diferenciação. A @tab_adf apresenta os resultados em `Delta_Spread` por indexador ($alpha = 5\%$).
 
 #figure(
   [
@@ -64,30 +68,33 @@ debêntures para testar a hipótese nula de raiz unitária ($H_0$). A @tab_adf a
   caption: [Resultados do Teste ADF ($alpha = 5\%$) por Indexador.]
 ) <tab_adf>
 
-O spread bruto (`Taxa_Ativo`) é não-estacionário em 91% dos casos (integrado de ordem 1). Após a primeira diferença (`Delta Spread`), 95,7% das séries rejeitam $H_0$ ao nível de 5%, validando a premissa de estacionariedade 
-para o EGARCH. Os 4,3% restantes concentram títulos com histórico reduzido (30 a 60 pregões) e iliquidez acentuada.
+Em nível (`Taxa_Ativo`), 86,0% das 896 séries avaliadas (771) apresentaram não estacionariedade. Após a primeira diferença (`Delta_Spread`), 95,2% das 889 séries válidas (846) rejeitaram $H_0$ ao nível de 5%, o que confirma 
+a estacionariedade requerida pela modelagem EGARCH. Os 4,8% restantes (43 séries) concentram títulos com histórico reduzido e negociação esparsa. A categoria CDI Percentual compreende 115 séries (95,7% estacionárias após a 
+conversão em spread equivalente) e constitui estrato específico na clusterização (`CDI_Percentual`), separado de `CDI_Spread` e `IPCA`, visto que sua remuneração oscila em percentual do DI em vez de spread aditivo; as 4 séries prefixadas (850 observações, 0,41% do treino), embora estratificadas no ajuste dos modelos, não são detalhadas na validação diagnóstica de $k$ por baixa representatividade amostral.
 
 == Seleção de Variáveis por Contagem de Borda
 
-A definição do subconjunto ideal de variáveis avaliou sete candidatas (`Taxa_ZScore`, `Volatilidade_EGARCH`, `VaR_99`, `Expected_Shortfall_99`, `Spread_Equivalente`, `Spread_Range_Intraday` e `Spread_Skew_Intraday`) via 
-busca combinatória no período _In-Sample_ #cite(<saeys2008robust>). A partição foi avaliada por três métricas:
+A definição do subconjunto avaliou 13 candidatas de nível relativo (`Taxa_ZScore`, `Taxa_Ajustada_Prazo`), volatilidade e cauda (`Volatilidade_EGARCH`, `VaR_99`, `Expected_Shortfall_99`, `Delta_ES_99`, `Log_Ret_ES_99`, `ES_Accel_21d`, 
+`ES_ZScore_60d`, `ES_Lag5_Diff`, `Shock_Padronizado`) e preço ou espaçamento (`PU_Drawdown_60d`, `Log_Gap_Dias`) no _In-Sample_ #cite(<saeys2008robust>). Excluíram-se _ex-ante_ `Spread_Range_Intraday` e `Spread_Skew_Intraday` pela 
+incidência de valores iguais a zero (29,12% no treino, 39,05% na Faixa 3 e 64.103 registros preenchidos com `Taxa_Ativo`) e pela ambiguidade entre pregões de baixa dispersão e negócio único (46,32% de zeros em $|Delta S| >= P_(95)$ e 51,42% em $|Delta S| >= P_(99)$), além de `Spread_Equivalente` (viés nominal) e `Score_Liquidez` (viés de porte). A partição foi avaliada por três métricas:
 
 1. *Índice Silhouette* (_Silhouette Score_) #cite(<rousseeuw1987silhouettes>): mede a coesão intra-_cluster_ frente à separabilidade inter-_cluster_ em $[-1, 1]$, em que valores maiores denotam agrupamentos densos e bem delimitados;
-2. *Índice Davies-Bouldin* #cite(<davies1979cluster>): avalia a razão entre a dispersão intra-_cluster_ e a distância euclidiana entre centroides, em que valores menores indicam particionamento ótimo;
+2. *Índice Davies-Bouldin* #cite(<davies1979cluster>): avalia a razão entre a dispersão intra-_cluster_ e a distância euclidiana entre centroides, em que valores menores indicam maior separação relativa entre grupos;
 3. *Índice Calinski-Harabasz* #cite(<calinski1974dendrite>): expressa a razão entre a variância inter-_cluster_ e intra-_cluster_ ponderada pelos graus de liberdade, em que magnitudes superiores refletem maior separação entre grupos.
 
-Para mitigar divergências de ordenação entre métricas, utilizou-se o Método de Borda (_Borda Count_) #cite(<borda1781>)#cite(<ho1994decision>)#cite(<kittler1998combining>), combinando as posições ordinais de cada métrica sem pesos arbitrários.
+Para mitigar divergências de ordenação entre métricas e evitar redundância geométrica, exigiram-se duas restrições no período de treino, consistentes em correlação de Pearson $|r| < 0,70$ entre qualquer par de variáveis (critério que 
+impede a inclusão simultânea de `VaR_99` com `Expected_Shortfall_99`, cujo $r = 0,9941$, e de `Volatilidade_EGARCH` com `Expected_Shortfall_99`, com $r = 0,9862$) e na presença obrigatória de ao menos uma métrica de nível de risco 
+(`Volatilidade_EGARCH`, `VaR_99` ou `Expected_Shortfall_99`). Os 30 subconjuntos válidos ($K in \{2, 3\}$) foram ordenados pelo Método de Borda (_Borda Count_) #cite(<borda1781>)#cite(<ho1994decision>)#cite(<kittler1998combining>) após 
+transformação logarítmica ($ln(1 + x)$) do Calinski-Harabasz, sem pesos arbitrários.
 
 #figure(
-  [#image("../imagens/feature_selection_ranking.png", width: 96%)
+  [#image("../imagens/feature_selection_ranking.png", width: 90%)
     #v(2pt)
     #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
-  caption: [Ranking de Seleção de Variáveis pelo Método de Contagem de Borda.]
+  caption: [Ordenação de Subconjuntos de Variáveis pelo Método de Contagem de Borda.]
 ) <fig_feature_selection>
 
-O subconjunto selecionado incorporou `Taxa_ZScore`, `Volatilidade_EGARCH` e `Expected_Shortfall_99`, figurando em segundo lugar no ranking geral da @fig_feature_selection. A opção pelo trio justifica-se pela 
-maior sensibilidade a perdas extremas, ao agregar uma variável de cauda quando comparado com o primeiro lugar. A preferência pelo Expected Shortfall em relação ao VaR se deu pela primeira ser uma métrica coerente 
-de risco, superior ao VaR, conforme #cite(<artzner1999>, form: "prose") e #cite(<acerbi2002>, form: "prose").
+O trio adotado (`Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff`) classificou-se em segundo lugar geral na Contagem de Borda (73 pontos, superado apenas por `Taxa_ZScore`, `Volatilidade_EGARCH` e `PU_Drawdown_60d`, com 76 pontos) e em primeiro entre os subconjuntos restritos ao domínio de spread e cauda (@fig_feature_selection). A escolha apoiou-se exclusivamente em critérios _In-Sample_ e teóricos _ex-ante_, uma vez que o trio alcançou o menor Índice Davies-Bouldin de todo o experimento (0,5180, ante 0,5772 do primeiro colocado), manteve Silhouette elevado (0,7439) e baixa correlação interna ($|r| <= 0,324$), e evitou distorções de preço unitário associadas a amortizações e pagamento de cupons em `PU_Drawdown_60d`. A adoção de `Expected_Shortfall_99` frente à volatilidade isolada e ao `VaR_99` (quinto lugar, 67 pontos) seguiu a propriedade de coerência de risco demonstrada por #cite(<artzner1999>, form: "prose") e #cite(<acerbi2002>, form: "prose").
 
 == Implementação em Código-Fonte
 

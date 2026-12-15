@@ -2,12 +2,12 @@
 
 A modelagem de risco necessita de dados observados de negociação, em especial em crédito privado, para evitar preços teóricos marcados na curva, uma vez que as cotações de negócios
 efetivos refletem o prêmio de risco praticado no mercado, reduzem a dependência de premissas de continuidade de preços em ativos pouco líquidos e registram os pregões em que 
-ocorrem descontos relevantes nas cotações. A base empírica unifica três fontes públicas nacionais, compreendendo as transações do mercado secundário de debêntures extraídas do sistema REUNE da ANBIMA 
+ocorrem descontos relevantes nas cotações. A base empírica unifica três fontes públicas nacionais que reúnem as transações do mercado secundário de debêntures extraídas do sistema REUNE da ANBIMA 
 (2.108 pregões entre 02/01/2018 e 10/07/2026), características cadastrais obtidas via portal Debentures.com.br e ANBIMA Data (pacote `debentures_dot_com`), e séries macroeconômicas diárias 
 (taxa DI, Selic e inflação IPCA) coletadas via API do Banco Central do Brasil (`python-bcb`) #cite(<freitaspythonbcb>).
 
 As séries utilizadas possuem preços unitários, taxas de spread negociadas, prazos até o vencimento e volumes negociados de debêntures corporativas, confrontados com as taxas livres 
-de risco da economia em um intervalo contínuo entre janeiro de 2018 e julho de 2026, que foi dividido em duas etapas metodológicas, sendo a primeira o período de treinamento (_In-Sample_, 2018 a 2022) 
+de risco da economia em um intervalo contínuo entre janeiro de 2018 e julho de 2026, dividido em duas etapas metodológicas: a primeira corresponde ao período de treinamento (_In-Sample_, 2018 a 2022) 
 e a segunda o período de validação e teste (_Out-of-Sample_, 2023 a 2026).
 
 == Dicionário de Dados

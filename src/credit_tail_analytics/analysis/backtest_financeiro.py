@@ -262,6 +262,9 @@ class BacktestFinanceiro:
         dias_verde   = {t: 0 for t in tickers}
         history      = []
         n_operations = 0
+        sell_volume  = 0.0
+        buy_volume_post = 0.0
+        n_sells      = 0
         is_first_day = True
         limite_spread = (transaction_cost * (12.0 / meses_payback)) * 100.0
 
@@ -314,9 +317,11 @@ class BacktestFinanceiro:
                 for t, rgm in regimes.items():
                     if rgm in stop_regimes and capital[t] > 0:
                         dias_cura[t] = 0
+                        sell_volume += capital[t]
                         cash_liberado += capital[t] * (1.0 - transaction_cost)
                         capital[t] = 0.0
                         n_operations += 1
+                        n_sells += 1
 
                 # Atualiza dias de cura para todos os ativos
                 for t in dias_cura:
@@ -342,6 +347,7 @@ class BacktestFinanceiro:
                             if pd.notna(taxa) and taxa >= limite_spread:
                                 elegiveis.append(t)
                 if cash > 0.01 and elegiveis:
+                    buy_volume_post += cash
                     aporte = cash / len(elegiveis)
                     for t in elegiveis:
                         capital[t] += aporte * (1.0 - transaction_cost)
@@ -351,6 +357,11 @@ class BacktestFinanceiro:
 
             history.append(sum(capital.values()) + cash)
 
+        self._last_strategy_stats = {
+            'sell_volume': sell_volume,
+            'buy_volume_post': buy_volume_post,
+            'n_sells': n_sells,
+        }
         return pd.Series(history, index=datas_unicas, name=cluster_col), n_operations
 
     # ------------------------------------------------------------------
@@ -394,6 +405,7 @@ class BacktestFinanceiro:
         cash_bnh     = initial_capital
         history_bnh  = []
         ops_bnh      = 0
+        buy_volume_post_bnh = 0.0
         is_first_day = True
 
         for current_date, group in self.df.groupby('Data'):
@@ -431,6 +443,7 @@ class BacktestFinanceiro:
             else:
                 # 4. Reaplicação de caixa gerado por vencimentos
                 if cash_bnh > 0.01 and ativos_elegiveis:
+                    buy_volume_post_bnh += cash_bnh
                     aporte = cash_bnh / len(ativos_elegiveis)
                     for t in ativos_elegiveis:
                         capital_bnh[t] += aporte * (1.0 - transaction_cost)
@@ -441,6 +454,9 @@ class BacktestFinanceiro:
 
         df_pnl['BnH_Cum'] = history_bnh
         self.operation_counts: Dict[str, int] = {'BnH': ops_bnh}
+        self.turnover_stats: Dict[str, Dict[str, float]] = {
+            'BnH': {'sell_volume': 0.0, 'buy_volume_post': buy_volume_post_bnh, 'n_sells': 0}
+        }
 
         # ---------------------------------------------------------------
         # Alocadores táticos — CDI real no caixa
@@ -470,35 +486,66 @@ class BacktestFinanceiro:
             )
             df_pnl[f'{config_name}_Cum'] = equity_series.values
             self.operation_counts[config_name] = n_ops
+            self.turnover_stats[config_name] = dict(getattr(self, '_last_strategy_stats', {}))
 
         # ---------------------------------------------------------------
-        # Gráfico das curvas de PnL
+        # Gráfico das curvas de PnL (hierarquia visual + rótulos finais)
         # ---------------------------------------------------------------
-        fig, ax = plt.subplots(figsize=(12, 6))
+        from matplotlib.ticker import FuncFormatter
+        fig, ax = plt.subplots(figsize=(10.5, 5.4))
         estilos = {
-            'BnH_Cum':              ('black', '--', 'Benchmark (Buy & Hold)', 1.5),
-            'HMM_Amarelo_Cum':      ('#27ae60', '-', 'HMM (Vende Amarelo)', 1.5),
-            'HMM_Cum':              ('#2ecc71', ':', 'HMM (Vende Vermelho)', 1.5),
-            'KMeans_Amarelo_Cum':   ('#c0392b', '-', 'K-Means (Vende Amarelo)', 1.5),
-            'KMeans_Cum':           ('#e74c3c', ':', 'K-Means (Vende Vermelho)', 1.5),
-            'Ensemble_Amarelo_Cum': ('#2980b9', '-', 'Ensemble (Vende Amarelo)', 1.5),
-            'Ensemble_Cum':         ('#3498db', ':', 'Ensemble (Vende Vermelho)', 1.5),
+            'HMM_Amarelo_Cum':      ('#1b7837', '-',  'HMM (Vende Amarelo)',      2.4, 1.00, 5),
+            'HMM_Cum':              ('#5aae61', '-.', 'HMM (Vende Vermelho)',     1.5, 0.80, 3),
+            'KMeans_Amarelo_Cum':   ('#c0392b', '-',  'K-Means (Vende Amarelo)',  1.6, 0.82, 4),
+            'KMeans_Cum':           ('#e67e22', ':',  'K-Means (Vende Vermelho)', 1.7, 0.90, 3),
+            'Ensemble_Cum':         ('#1f5aa6', '-',  'Ensemble (Vende Vermelho)',2.3, 1.00, 5),
+            'Ensemble_Amarelo_Cum': ('#6baed6', '-.', 'Ensemble (Vende Amarelo)', 1.5, 0.85, 3),
+            'BnH_Cum':              ('#222222', '--', 'Benchmark (Buy & Hold)',   2.0, 0.95, 4),
         }
-        for col, (cor, ls, label, lw) in estilos.items():
+        end_points = []
+        last_dt = df_pnl.index[-1]
+        for col, (cor, ls, label, lw, alpha_v, zo) in estilos.items():
             if col in df_pnl.columns:
                 ax.plot(df_pnl.index, df_pnl[col], label=label, color=cor,
-                        linestyle=ls, linewidth=lw, alpha=0.9)
+                        linestyle=ls, linewidth=lw, alpha=alpha_v, zorder=zo)
+                final_val = float(df_pnl[col].iloc[-1])
+                start_val = float(df_pnl[col].iloc[0])
+                ret_pct = (final_val / start_val - 1.0) * 100.0
+                end_points.append((final_val, cor, f"+{ret_pct:.1f}%".replace('.', ','), zo))
 
-        from matplotlib.ticker import FuncFormatter
-        ax.set_ylabel('Patrimônio (R$ milhões)')
-        ax.set_xlabel('Data')
+        # Afastamento vertical mínimo para evitar sobreposição entre rótulos finais
+        end_points.sort(key=lambda item: item[0])
+        min_gap = 0.0155 * initial_capital
+        adjusted_y = []
+        for y_val, cor, txt, zo in end_points:
+            if adjusted_y and (y_val - adjusted_y[-1]) < min_gap:
+                y_val = adjusted_y[-1] + min_gap
+            adjusted_y.append(y_val)
+            ax.annotate(
+                txt,
+                xy=(last_dt, y_val),
+                xytext=(8, 0),
+                textcoords='offset points',
+                va='center', ha='left',
+                fontsize=9.5, fontweight='bold' if zo >= 5 else 'normal',
+                color=cor,
+                clip_on=False,
+            )
+
+        ax.set_xlim(df_pnl.index[0], last_dt + pd.Timedelta(days=120))
+        ax.set_ylabel('Patrimônio (R$ milhões)', fontsize=12)
+        ax.set_xlabel('Data', fontsize=12)
+        ax.tick_params(axis='both', labelsize=11)
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v/1e6:.2f}".replace('.', ',')))
-        ax.grid(True, alpha=0.3)
-        ax.legend()
+        ax.grid(axis='y', alpha=0.28)
+        ax.grid(axis='x', alpha=0.18)
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+        ax.legend(loc='upper left', fontsize=9.8, frameon=True, framealpha=0.92)
         plt.tight_layout()
 
         out_path = graficos_dir() / 'backtest_pnl_portfolio.png'
-        plt.savefig(str(out_path), dpi=200)
+        plt.savefig(str(out_path), dpi=300, bbox_inches='tight')
         plt.close()
         logger.info(f"Curvas de PnL salvas em {out_path}")
 
@@ -573,8 +620,17 @@ class BacktestFinanceiro:
             max_dd    = drawdowns.min()
 
             calmar = (cagr / abs(max_dd)) if max_dd < 0 else np.nan
-
+            avg_nav = float(serie.mean())
             nome = col.replace('_Cum', '')
+            tstats = getattr(self, 'turnover_stats', {}).get(nome, {})
+            sell_vol = float(tstats.get('sell_volume', 0.0))
+            buy_vol_post = float(tstats.get('buy_volume_post', 0.0))
+            turnover_anual = (
+                (((sell_vol + buy_vol_post) / 2.0) / (avg_nav * n_anos) * 100.0)
+                if (avg_nav > 0 and n_anos > 0)
+                else np.nan
+            )
+
             registros.append({
                 'Estrategia':           nome,
                 'Retorno_Total_%':      round(retorno_total, 2),
@@ -583,6 +639,8 @@ class BacktestFinanceiro:
                 'Sharpe_Ratio':         round(sharpe, 3) if not np.isnan(sharpe) else np.nan,
                 'Max_Drawdown_%':       round(max_dd, 2),
                 'Calmar_Ratio':         round(calmar, 3) if not np.isnan(calmar) else np.nan,
+                'Turnover_Anual_%':     round(turnover_anual, 2) if not np.isnan(turnover_anual) else np.nan,
+                'Num_Vendas':           int(tstats.get('n_sells', 0)),
                 'Num_Operacoes':        int(getattr(self, 'operation_counts', {}).get(nome, 0)),
                 'CDI_Medio_Anual_%':    round(rf_medio * 252 * 100, 2),
                 'CDI_Acumulado_%':      round(cdi_acumulado_pct, 2) if not np.isnan(cdi_acumulado_pct) else np.nan,
