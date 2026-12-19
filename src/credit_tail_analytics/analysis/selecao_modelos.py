@@ -395,43 +395,51 @@ def plot_torneio_garch(
     df_agg: pd.DataFrame,
     n_avaliados: int,
     filter_low_liquidity: bool = True,
+    top_n: int = 10,
 ) -> str:
-    """Gera e salva o gráfico comparativo do torneio GARCH sem título interno redundante."""
+    """Gera e salva o gráfico comparativo do torneio GARCH em escala nativa A4."""
+    plt.rcParams['font.sans-serif'] = ['Arial', 'DejaVu Sans']
     df_plot = df_agg.copy()
     if 'Nome do Modelo' in df_plot.columns:
         df_plot = df_plot.set_index('Nome do Modelo')
     if 'Win_Rate_AIC_%' in df_plot.columns:
         df_plot = df_plot.sort_values('Win_Rate_AIC_%', ascending=False)
+    if top_n is not None and top_n > 0:
+        df_plot = df_plot.head(top_n)
 
-    fig, ax = plt.subplots(figsize=(14, 7))
+    fig, ax = plt.subplots(figsize=(6.8, 3.5))
     x = range(len(df_plot))
-    width = 0.35
+    width = 0.36
 
     ax.bar([p - width / 2 for p in x], df_plot['Rank_Medio_AIC'],
-           width, label='Rank Médio AIC', color='#4a90d9')
+           width, label='Posição Média (AIC)', color='#4a90d9')
     ax.bar([p + width / 2 for p in x], df_plot['Rank_Medio_BIC'],
-           width, label='Rank Médio BIC', color='#e07b54')
+           width, label='Posição Média (BIC)', color='#e07b54')
+    ax.plot([], [], ' ', label='Valores sobre as barras: taxa de seleção ótima (AIC)')
 
     for i, v in enumerate(df_plot['Win_Rate_AIC_%']):
         y_top = max(df_plot['Rank_Medio_AIC'].iloc[i], df_plot['Rank_Medio_BIC'].iloc[i])
         v_fmt = f"{v:.1f}".replace('.', ',')
         ax.text(
-            i, y_top + 0.35,
-            f"{v_fmt}%\nWins",
-            ha='center', va='bottom', fontsize=7, fontweight='bold', color='#1a3a5c'
+            i, y_top + 0.45,
+            f"{v_fmt}%",
+            ha='center', va='bottom', fontsize=8.5, fontweight='bold', color='#1a3a5c'
         )
 
-    ax.set_ylim(0, max(df_plot['Rank_Medio_AIC'].max(), df_plot['Rank_Medio_BIC'].max()) + 3.0)
+    ax.set_ylim(0, max(df_plot['Rank_Medio_AIC'].max(), df_plot['Rank_Medio_BIC'].max()) + 4.2)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}".replace('.', ',')))
-    ax.set_ylabel('Posição Média no Ranking (1 = Melhor)')
-    ax.set_xticks(x)
-    ax.set_xticklabels(df_plot.index, rotation=45, ha='right')
-    ax.legend()
-    ax.grid(axis='y', linestyle='--', alpha=0.7)
+    ax.set_ylabel('Posição Média (1 = Melhor)', fontsize=9.5)
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(df_plot.index, rotation=32, ha='right', fontsize=8.5)
+    ax.tick_params(axis='y', labelsize=8.5)
+    ax.legend(fontsize=8.2, loc='upper left', framealpha=0.95)
+    ax.grid(axis='y', linestyle='--', alpha=0.6)
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
     plt.tight_layout()
 
     grafico_path = str(graficos_dir() / f'comparacao_modelos_ranking_n{n_avaliados}_{filter_low_liquidity}.png')
-    plt.savefig(grafico_path, dpi=150)
+    plt.savefig(grafico_path, dpi=300, bbox_inches='tight')
     plt.close()
     logger.info(f"Gráfico salvo em: {grafico_path}")
     return grafico_path

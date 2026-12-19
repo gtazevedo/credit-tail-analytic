@@ -6,13 +6,13 @@ A arquitetura analítica combina um modelo econométrico de volatilidade condici
 
 Avaliaram-se 32 especificações da família GARCH #cite(<engle1982autoregressive>)#cite(<bollerslev1986generalized>) com termo autorregressivo AR(1), defasagens ($p, q in \{1, 2\}$), funções de variância (GARCH, EGARCH, GJR, TARCH) e 
 inovações Normal e t-Student sobre as 772 debêntures do universo unificado com ao menos 50 observações válidas no período _In-Sample_ ($W_j = (sum I_(i,j)/N) times 100$). A @fig_ranking_garch exibe a posição média das especificações 
-nos critérios AIC e BIC, acompanhada da taxa de seleção ótima pelo menor AIC ($N=772$).
+nos critérios AIC e BIC, acompanhada da taxa de seleção ótima pelo menor AIC ($N=772$); por legibilidade, exibem-se os 10 modelos mais selecionados (88,0% do total).
 
 #figure(
-  [#image("../imagens/comparacao_modelos_ranking_n772_True.png", width: 96%)
+  [#image("../imagens/comparacao_modelos_ranking_n772_True.png", width: 100%)
     #v(2pt)
-    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
-  caption: [Ordenação Comparativa de Modelos GARCH por Menor AIC e BIC no Período de Treino ($N=772$).]
+    #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
+  caption: [Ordenação Comparativa dos 10 Principais Modelos GARCH por Menor AIC e BIC no Período de Treino ($N=772$).]
 ) <fig_ranking_garch>
 
 Embora o modelo AR(1)-EGARCH(2,1,1) t-Student tenha sido selecionado com maior frequência pelo AIC (23,6% dos ativos, com posição média de 8,55 no AIC e 10,19 no BIC e 765 convergências), adotou-se a especificação parcimoniosa AR(1)-EGARCH(1,1,1) 
@@ -30,21 +30,21 @@ confirma aprovação de 67,5% no teste de Ljung-Box e 95,5% no ARCH-LM ($alpha =
 enquanto a autocorrelação residual remanescente decorre da negociação esparsa no mercado secundário.
 
 #figure(
-  [#image("../imagens/diagnostico_residuos_egarch.png", width: 56%)
+  [#image("../imagens/diagnostico_residuos_egarch.png", width: 72%)
     #v(2pt)
-    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
+    #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Taxa de aprovação dos testes de diagnóstico nos resíduos do EGARCH(1,1,1) t-Student ($N=772$).]
 ) <fig_diagnostico_residuos>
 
 == Agrupamento Não Supervisionado: K-Means
 
-O K-Means atua como linha de base estática #cite(<bishop2006pattern>) sobre `Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff` e particiona cada estrato de indexador em $k=3$ regimes pelo algoritmo de Lloyd. A escolha de $k=3$ reflete a escala operacional de três níveis de risco e encontra respaldo no _Elbow Method_ e no índice _Silhouette_ (@fig_cluster_validation). No estrato `IPCA` ($n = 145.734$), o índice _Silhouette_ permanece elevado em $k=3$ ($0,7409$, com inércia de $490.511,87$, próximo aos $0,7544$ de $k=2$) antes de reduzir-se a $0,4914$ em $k=4$. Em `CDI_Spread` ($n = 43.353$), $k=3$ atinge o ótimo global ($0,7066$, frente a $0,6401$ em $k=2$ e $0,5726$ em $k=4$), ao passo que em `CDI_Percentual` ($n = 16.776$) adota-se $k=3$ ($0,3391$, frente a $0,7172$ em $k=2$) para manter comparabilidade dos regimes entre os indexadores. O _Label Switching_ foi evitado pela ordenação determinística dos centroides em ordem crescente das variáveis de risco.
+O K-Means atua como linha de base estática #cite(<bishop2006pattern>) sobre `Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff` e particiona cada estrato de indexador em $k=3$ regimes pelo algoritmo de Lloyd. A escolha de $k=3$ reflete a escala operacional de três níveis de risco e encontra respaldo no _Elbow Method_ e no índice _Silhouette_ (@fig_cluster_validation). No estrato `IPCA` ($n = 145.734$), o índice _Silhouette_ permanece elevado em $k=3$ ($0,7409$, com inércia de $490.511,87$, próximo aos $0,7544$ de $k=2$) antes de reduzir-se a $0,4914$ em $k=4$. Em `CDI_Spread` ($n = 43.353$), $k=3$ atinge o ótimo global ($0,7066$, frente a $0,6401$ em $k=2$ e $0,5726$ em $k=4$). Já em `CDI_Percentual` ($n = 16.776$), a imposição de $k=3$ para padronizar os regimes entre indexadores acarreta perda de coesão geométrica ($0,3391$, frente a $0,7172$ em $k=2$) e fronteiras mais difusas entre os estados. O _Label Switching_ foi evitado pela ordenação determinística dos centroides em ordem crescente das variáveis de risco.
 
 #figure(
-  [#image("../imagens/cluster_val_elbow_silhouette.png", width: 96%)
+  [#image("../imagens/cluster_val_elbow_silhouette.png", width: 100%)
     #v(2pt)
-    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
-  caption: [Elbow Method (Inércia Intra-Cluster) e Silhouette Score Médio por Número de Clusters ($k$) — IPCA.]
+    #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
+  caption: [Elbow Method (Inércia Intra-Cluster) e Silhouette Score Médio por Número de Clusters ($k$) (IPCA).]
 ) <fig_cluster_validation>
 
 == Modelos Ocultos de Markov (HMM)
@@ -62,14 +62,13 @@ O modelo combinado integra a classificação estática do K-Means com a probabil
 para maximizar o _Calmar Ratio_ (@fig_ensemble_sensitivity), métrica selecionada pela correlação de debêntures com o CDI e baixa dispersão diária de cotação.
 
 #figure(
-  [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 78%)
+  [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 98%)
     #v(2pt)
-    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
+    #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Análise de Sensibilidade dos pesos do Ensemble no período In-Sample.]
 ) <fig_ensemble_sensitivity>
 
-A otimização no período _In-Sample_ estabeleceu a ponderação ótima em 30% para o HMM e 70% para o K-Means, combinação que alcançou _Calmar Ratio_ de 1,268 (CAGR de 5,45% e _drawdown_ máximo de $-4,30\%$), com suavização causal por 
-média móvel exponencial de 21 dias úteis expressa por $"Score"_t = "EMA"_(21)(0,30 times "Prob_Crise_HMM"_t + 0,70 times "Prob_Crise_KMeans"_t)$.
+A busca no período _In-Sample_ indicou 30% para o HMM e 70% para o K-Means (_Calmar Ratio_ de 1,268; taxa composta de crescimento anual, CAGR, de 5,45%; _drawdown_ máximo de $-4,30\%$). A vizinhança desse ponto mostra sensibilidade na grade (queda para 0,988 em $w_("HMM") = 0,40$), o que expõe a regra tática a risco de sobreajuste (_overfitting_) ao treino. O sinal combinado usa suavização causal por média móvel exponencial de 21 dias úteis expressa por $"Score"_t = "EMA"_(21)(0,30 times "Prob_Crise_HMM"_t + 0,70 times "Prob_Crise_KMeans"_t)$.
 
 == Protocolos de Validação Operacional <subcap_kupiec_backtest>
 
@@ -90,7 +89,7 @@ nu_es = max(nu, 2.05)
 q_t = stats.t.ppf(1 - alpha, df=nu)
 es_pad = (stats.t.pdf(q_t, df=nu) / alpha * (nu + q_t**2) / (nu - 1)) / np.sqrt(nu_es / (nu_es - 2))
 var_99, es_99 = cond_mean + cond_vol * model.distribution.ppf(1 - alpha, nu), cond_mean + cond_vol * es_pad
-cond_vol = cond_vol.mask(cond_vol > max(np.nanpercentile(cond_vol.iloc[:split_idx], 99) * 20.0, 5.0)).ffill()
+vol = cond_vol / 100.0; cond_vol = cond_vol.mask(vol > max(np.nanpercentile(vol.iloc[:split_idx], 99) * 20.0, 5.0)).ffill()
 
 # Gaussian HMM com suavização de Laplace e limite mínimo de transição (regime.py)
 A = (trans_counts + 1.0) / (trans_counts + 1.0).sum(axis=1, keepdims=True)

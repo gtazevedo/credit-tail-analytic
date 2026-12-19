@@ -133,25 +133,45 @@ def run_diagnostico_campeao(n_ativos=None, filter_low_liquidity=True, split_date
     
     logger.info(f"Taxa de Aprovação Ljung-Box: {taxa_lb:.1f}%")
     logger.info(f"Taxa de Aprovação ARCH-LM: {taxa_arch:.1f}%")
-    
-    # Gerar Gráfico
-    plt.style.use('ggplot')
-    fig, ax = plt.subplots(figsize=(8, 6))
-    
-    bars = ax.bar(['Ljung-Box\n(Ausência de Autocorrelação)', 'ARCH-LM\n(Ausência de Efeito ARCH)'], 
-                  [taxa_lb, taxa_arch], color=['#4a90d9', '#e07b54'], width=0.5)
-    
-    ax.set_ylim(0, 110)
-    ax.set_ylabel('Proporção de Ativos Aprovados (%)', fontweight='bold')
-    
+    plot_diagnostico_residuos(taxa_lb, taxa_arch, len(df_res))
+
+
+def plot_diagnostico_residuos(taxa_lb: float, taxa_arch: float, n_ativos: int):
+    """Gera o gráfico de aprovação Ljung-Box e ARCH-LM em escala nativa A4."""
+    plt.style.use('seaborn-v0_8-whitegrid')
+    plt.rcParams['font.sans-serif'] = ['Arial', 'DejaVu Sans']
+    fig, ax = plt.subplots(figsize=(4.6, 2.8))
+
+    bars = ax.bar(
+        ['Ljung-Box\n(Ausência de Autocorrelação)', 'ARCH-LM\n(Ausência de Efeito ARCH)'],
+        [taxa_lb, taxa_arch],
+        color=['#4a90d9', '#e07b54'],
+        width=0.46,
+    )
+
+    ax.set_ylim(0, 114)
+    ax.set_ylabel('Proporção de Ativos Aprovados (%)', fontsize=9.5)
+    ax.tick_params(axis='both', labelsize=9)
+    ax.grid(axis='x', visible=False)
+    ax.grid(axis='y', alpha=0.35)
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+
     for bar in bars:
         yval = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width()/2, yval + 2, f"{yval:.1f}%".replace('.', ','), ha='center', va='bottom', fontweight='bold', fontsize=12)
-        
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            yval + 2.5,
+            f"{yval:.1f}%".replace('.', ','),
+            ha='center', va='bottom', fontweight='bold', fontsize=10.5, color='#1a1a1a'
+        )
+
     plt.tight_layout()
-    out_path = graficos_dir() / f'diagnostico_residuos_egarch_n{len(df_res)}.png'
+    out_path = graficos_dir() / f'diagnostico_residuos_egarch_n{n_ativos}.png'
     plt.savefig(out_path, dpi=300, bbox_inches='tight')
+    plt.close()
     logger.info(f"Gráfico salvo em: {out_path}")
+    return out_path
     
 if __name__ == '__main__':
     run_diagnostico_campeao(n_ativos=1000, filter_low_liquidity=True)

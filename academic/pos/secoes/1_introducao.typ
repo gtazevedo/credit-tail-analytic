@@ -11,7 +11,7 @@ permite identificar regimes latentes com menor número de parâmetros e maior es
 
 O objetivo deste estudo é empregar essa integração metodológica para gerar sinais preventivos sobre a transição de títulos de crédito corporativo para estados de estresse, com foco
 nas debêntures, que apresentaram uma expansão de 307% entre 2020 e 2025 e consolidaram-se na captação corporativa #cite(<anbima2026recorde>). Apesar desse crescimento, o mercado 
-apresenta baixa liquidez. Conforme sintetizado por #cite(<sheng2008liquidez>, form: "prose"), o segmento apresenta as seguintes características estruturais:
+apresenta baixa liquidez. Conforme sintetizado por Sheng e Saito (#cite(<sheng2008liquidez>, form: "year")), o segmento apresenta as seguintes características estruturais:
 
 - Transações dispersas entre a Bolsa de Valores de São Paulo (Bovespa Fix) e o Sistema Nacional de Debêntures (SND);
 - Baixa atividade e reduzido número de negócios diários, com longos períodos sem transações e baixo volume financeiro em diversas emissões;

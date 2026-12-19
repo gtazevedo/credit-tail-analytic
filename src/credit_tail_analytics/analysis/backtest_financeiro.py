@@ -492,15 +492,16 @@ class BacktestFinanceiro:
         # Gráfico das curvas de PnL (hierarquia visual + rótulos finais)
         # ---------------------------------------------------------------
         from matplotlib.ticker import FuncFormatter
-        fig, ax = plt.subplots(figsize=(10.5, 5.4))
+        plt.rcParams['font.sans-serif'] = ['Arial', 'DejaVu Sans']
+        fig, ax = plt.subplots(figsize=(6.6, 3.6))
         estilos = {
-            'HMM_Amarelo_Cum':      ('#1b7837', '-',  'HMM (Vende Amarelo)',      2.4, 1.00, 5),
-            'HMM_Cum':              ('#5aae61', '-.', 'HMM (Vende Vermelho)',     1.5, 0.80, 3),
-            'KMeans_Amarelo_Cum':   ('#c0392b', '-',  'K-Means (Vende Amarelo)',  1.6, 0.82, 4),
-            'KMeans_Cum':           ('#e67e22', ':',  'K-Means (Vende Vermelho)', 1.7, 0.90, 3),
-            'Ensemble_Cum':         ('#1f5aa6', '-',  'Ensemble (Vende Vermelho)',2.3, 1.00, 5),
-            'Ensemble_Amarelo_Cum': ('#6baed6', '-.', 'Ensemble (Vende Amarelo)', 1.5, 0.85, 3),
-            'BnH_Cum':              ('#222222', '--', 'Benchmark (Buy & Hold)',   2.0, 0.95, 4),
+            'HMM_Amarelo_Cum':      ('#1b7837', '-',  'HMM (Vende Amarelo)',      2.0, 1.00, 5),
+            'HMM_Cum':              ('#5aae61', '-.', 'HMM (Vende Vermelho)',     1.25, 0.80, 3),
+            'KMeans_Amarelo_Cum':   ('#c0392b', '-',  'K-Means (Vende Amarelo)',  1.3, 0.82, 4),
+            'KMeans_Cum':           ('#e67e22', ':',  'K-Means (Vende Vermelho)', 1.4, 0.90, 3),
+            'Ensemble_Cum':         ('#1f5aa6', '-',  'Ensemble (Vende Vermelho)',1.9, 1.00, 5),
+            'Ensemble_Amarelo_Cum': ('#6baed6', '-.', 'Ensemble (Vende Amarelo)', 1.25, 0.85, 3),
+            'BnH_Cum':              ('#222222', '--', 'Benchmark (Buy & Hold)',   1.6, 0.95, 4),
         }
         end_points = []
         last_dt = df_pnl.index[-1]
@@ -515,7 +516,7 @@ class BacktestFinanceiro:
 
         # Afastamento vertical mínimo para evitar sobreposição entre rótulos finais
         end_points.sort(key=lambda item: item[0])
-        min_gap = 0.0155 * initial_capital
+        min_gap = 0.0175 * initial_capital
         adjusted_y = []
         for y_val, cor, txt, zo in end_points:
             if adjusted_y and (y_val - adjusted_y[-1]) < min_gap:
@@ -524,24 +525,24 @@ class BacktestFinanceiro:
             ax.annotate(
                 txt,
                 xy=(last_dt, y_val),
-                xytext=(8, 0),
+                xytext=(6, 0),
                 textcoords='offset points',
                 va='center', ha='left',
-                fontsize=9.5, fontweight='bold' if zo >= 5 else 'normal',
+                fontsize=8.5, fontweight='bold' if zo >= 5 else 'normal',
                 color=cor,
                 clip_on=False,
             )
 
-        ax.set_xlim(df_pnl.index[0], last_dt + pd.Timedelta(days=120))
-        ax.set_ylabel('Patrimônio (R$ milhões)', fontsize=12)
-        ax.set_xlabel('Data', fontsize=12)
-        ax.tick_params(axis='both', labelsize=11)
+        ax.set_xlim(df_pnl.index[0], last_dt + pd.Timedelta(days=145))
+        ax.set_ylabel('Patrimônio (R$ milhões)', fontsize=9.5)
+        ax.set_xlabel('Data', fontsize=9.5)
+        ax.tick_params(axis='both', labelsize=8.5)
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v/1e6:.2f}".replace('.', ',')))
         ax.grid(axis='y', alpha=0.28)
         ax.grid(axis='x', alpha=0.18)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
-        ax.legend(loc='upper left', fontsize=9.8, frameon=True, framealpha=0.92)
+        ax.legend(loc='upper left', fontsize=8.0, frameon=True, framealpha=0.92)
         plt.tight_layout()
 
         out_path = graficos_dir() / 'backtest_pnl_portfolio.png'
@@ -655,7 +656,7 @@ class BacktestFinanceiro:
         return df_metrics
 
     # ------------------------------------------------------------------
-    # Significância Estatística — Stationary Block Bootstrap
+    # Significância Estatística — Moving Block Bootstrap
     # ------------------------------------------------------------------
 
     def bootstrap_significance_test(
@@ -669,7 +670,7 @@ class BacktestFinanceiro:
     ) -> pd.DataFrame:
         """
         Testa se o retorno das estratégias ativas é estatisticamente superior ao
-        Buy-and-Hold via Stationary Block Bootstrap (Politis & Romano, 1994).
+        Buy-and-Hold via Moving Block Bootstrap em blocos fixos (Künsch, 1989).
 
         Hipóteses
         ---------
@@ -796,9 +797,19 @@ class BacktestFinanceiro:
         """Gera forest plot das diferenças de retorno vs benchmark com IC 95%."""
         from matplotlib.ticker import FuncFormatter
         from matplotlib.patches import Patch
+        plt.rcParams['font.sans-serif'] = ['Arial', 'DejaVu Sans']
         df_plot = df_boot.copy().sort_values('Diferenca_Obs_%aa', ascending=True)
+        label_map = {
+            'HMM_Amarelo': 'HMM (Vende Amarelo)',
+            'HMM': 'HMM (Vende Vermelho)',
+            'KMeans_Amarelo': 'K-Means (Vende Amarelo)',
+            'KMeans': 'K-Means (Vende Vermelho)',
+            'Ensemble': 'Ensemble (Vende Vermelho)',
+            'Ensemble_Amarelo': 'Ensemble (Vende Amarelo)',
+        }
+        y_labels = [label_map.get(s, s) for s in df_plot['Estrategia']]
 
-        fig, ax = plt.subplots(figsize=(10, max(4.5, len(df_plot) * 0.6)))
+        fig, ax = plt.subplots(figsize=(6.5, 3.3))
 
         cores = ['#27ae60' if sig else '#e74c3c' for sig in df_plot['Significativo']]
         y_pos = np.arange(len(df_plot))
@@ -813,45 +824,48 @@ class BacktestFinanceiro:
             ],
             align='center',
             color=cores,
-            alpha=0.8,
+            alpha=0.82,
             edgecolor='white',
-            capsize=4,
-            height=0.6,
+            capsize=3.5,
+            height=0.58,
         )
 
         # Linha de referência H0 = 0
-        line_h0 = ax.axvline(x=0, color='black', linewidth=1.5, linestyle='--', label='H0: Diferença = 0')
+        line_h0 = ax.axvline(x=0, color='black', linewidth=1.3, linestyle='--', label='H0: Diferença = 0')
 
         # Rótulos de p-valor com vírgula decimal
         for i, (_, row) in enumerate(df_plot.iterrows()):
             p_fmt = f"{row['p_valor']:.3f}".replace('.', ',')
             label = f"p={p_fmt}" + (" *" if row['Significativo'] else "")
             ax.text(
-                row['IC_95_Superior_%aa'] + 0.12,
-                i, label, va='center', fontsize=9,
+                row['IC_95_Superior_%aa'] + 0.14,
+                i, label, va='center', fontsize=8.5,
                 color='#27ae60' if row['Significativo'] else '#e74c3c'
             )
 
         x_min = min(float(df_plot['IC_95_Inferior_%aa'].min()), 0.0)
         x_max = max(float(df_plot['IC_95_Superior_%aa'].max()), 0.0)
-        ax.set_xlim(x_min - 0.6, x_max + 2.2)
+        ax.set_xlim(x_min - 0.5, x_max + 2.0)
         ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.1f}".replace('.', ',') if abs(x % 1) > 1e-6 else f"{int(round(x))}"))
 
         ax.set_yticks(y_pos)
-        ax.set_yticklabels(df_plot['Estrategia'], fontsize=9.5)
-        ax.set_xlabel('Diferença de Retorno vs Buy-and-Hold (% a.a.)')
+        ax.set_yticklabels(y_labels, fontsize=8.5)
+        ax.set_xlabel('Diferença de Retorno vs Buy-and-Hold (% a.a.)', fontsize=9.5)
+        ax.tick_params(axis='x', labelsize=8.5)
         alpha_fmt = f"{alpha:.2f}".replace('.', ',')
         ax.grid(axis='x', alpha=0.3)
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
         legend_handles = [
-            Patch(facecolor='#27ae60', alpha=0.8, label=f'Rejeita H0 (p < {alpha_fmt})'),
-            Patch(facecolor='#e74c3c', alpha=0.8, label='Não Rejeita H0'),
+            Patch(facecolor='#27ae60', alpha=0.82, label=f'Rejeita H0 (p < {alpha_fmt})'),
+            Patch(facecolor='#e74c3c', alpha=0.82, label='Não Rejeita H0'),
             line_h0,
         ]
-        ax.legend(handles=legend_handles, loc='lower right', fontsize=8.5)
+        ax.legend(handles=legend_handles, loc='lower right', fontsize=8.0)
         plt.tight_layout()
 
         out_path = graficos_dir() / 'bootstrap_significance.png'
-        plt.savefig(str(out_path), dpi=220, bbox_inches='tight')
+        plt.savefig(str(out_path), dpi=300, bbox_inches='tight')
         plt.close()
         logger.info(f"Forest plot do bootstrap salvo em {out_path}")
 

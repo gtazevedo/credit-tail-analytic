@@ -16,7 +16,7 @@ Pão de Açúcar, 68,3% na Multilaser e 63,8% na Light S.A.).
     #set text(size: 7.5pt)
     #set table(inset: 2pt)
     #table(
-      stroke: 0.5pt,
+      stroke: (x, y) => if y == 0 { (top: 0.8pt, bottom: 0.6pt) } else { (bottom: 0.25pt + luma(190)) },
       columns: (1.55fr, 0.95fr, 2.25fr, 0.45fr),
       align: (left + horizon, center + horizon, left + horizon, center + horizon),
       [*Etapa do Estudo*], [*Janela*], [*Critério de Elegibilidade*], [*Ativos*],
@@ -25,10 +25,11 @@ Pão de Açúcar, 68,3% na Multilaser e 63,8% na Light S.A.).
       [Teste ADF em `Delta_Spread`], [In-Sample], [Ao menos 30 observações após 1ª diferença ($-7$ no limiar)], [889],
       [Seleção GARCH e resíduos], [In-Sample], [Ao menos 50 observações válidas de `Delta_Spread`], [772],
       [Simulação financeira (_Backtest_)], [Out-of-Sample (2023–2026)], [Ativos do universo negociados na janela ($-212$ encerrados)], [711],
-      [Kupiec e Christoffersen (`VaR_99`)], [Out-of-Sample], [Ao menos 10 observações válidas de `VaR_99` ($-48$ ativos)], [663]
+      [Kupiec e Christoffersen (`VaR_99`)], [Out-of-Sample], [Ao menos 10 observações válidas de `VaR_99` ($-48$ ativos)], [663],
+      table.hline(stroke: 0.8pt)
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Nota: O universo unificado soma 455.460 observações (206.713 In-Sample e 248.747 Out-of-Sample), sem inclusão de novas emissões na janela de teste. \ Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 10pt)[Nota: O universo unificado soma 455.460 observações (206.713 In-Sample e 248.747 Out-of-Sample), sem inclusão de novas emissões na janela de teste. \ Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Composição e Critérios de Elegibilidade Amostral por Etapa do Estudo.]
 ) <tab_funil_amostral>

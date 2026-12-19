@@ -2,12 +2,12 @@
 
 Para assegurar que a coleta de dados, a estimação econométrica e as simulações de carteira sigam um fluxo padronizado, o projeto foi estruturado com práticas de DataOps e MLOps.
 
-== Definição da Ferramenta de Orquestração de Pipeline do Fluxo de Trabalho <sec_ferramenta_pipeline>
+== Definição da ferramenta de orquestração de pipeline do fluxo de trabalho <sec_ferramenta_pipeline>
 
 A automação baseia-se no pacote modular `credit_tail_analytics`, gerenciado via `Poetry`. A estrutura garante a reprodutibilidade dos resultados por meio de versões fixas de pacotes e sementes pseudoaleatórias, 
 o que viabiliza a execução local sem dependência de serviços em nuvem e permite acoplamento futuro com Airflow ou MLflow.
 
-== Modelo do Fluxo de Trabalho <sec_modelo_fluxo>
+== Modelo do fluxo de trabalho <sec_modelo_fluxo>
 
 O fluxo de atividades compreende etapas sequenciais integradas, desde a ingestão até a auditoria financeira (@fig_pipeline_fluxo). O processamento divide-se em três módulos sequenciais: ingestão e 
 estimação do EGARCH-t com dados da ANBIMA e do BACEN; calibração dos modelos K-Means e HMM com cômputo da pontuação do ensemble; e execução do backtest financeiro com validação por _bootstrap_ 
@@ -16,7 +16,7 @@ em blocos contíguos fixos de 20 dias úteis (10.000 iterações).
 #import "@preview/diagraph:0.3.2": raw-render
 
 #figure(
-  placement: top,
+  placement: auto,
   [#pad(bottom: 0.2em,
     raw-render(
 ```dot
@@ -56,7 +56,7 @@ digraph G {
         
         {
             rank=same;
-            anbima [label="ANBIMA REUNE\nNegócios secundários (PU, taxa, volume)\nFiltro de liquidez (banimento ≥ 95% Faixa 3 no IS)", fillcolor="#eef2ff"];
+            anbima [label="ANBIMA REUNE\nNegócios secundários (PU, taxa, volume)\nFiltro de liquidez (exclusão ≥ 95% Faixa 3 no IS)", fillcolor="#eef2ff"];
             bacen [label="BACEN (SGS)\nSéries macro diárias\nCDI, Selic e IPCA", fillcolor="#eef2ff"];
         }
         
@@ -106,8 +106,8 @@ digraph G {
     }
 
     // Conexão inter-clusters
-    egarch -> kmeans [label=" Treino IS (2018-2022)"];
-    egarch -> hmm [label=" Inferência OOS (2023-2026)"];
+    egarch -> kmeans [label=" Treino IS / Inferência OOS"];
+    egarch -> hmm [label=" Treino IS / Inferência OOS"];
 
     // Bloco 3: Backtest e Validação
     subgraph cluster_2 {
@@ -136,7 +136,7 @@ digraph G {
     )
   )
     #v(2pt)
-    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]
+    #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]
   ],
   caption: [Diagrama do Fluxo de Atividades do Pipeline de Risco e Backtest.]
 ) <fig_pipeline_fluxo>
@@ -146,17 +146,19 @@ digraph G {
 A estrutura é modularizada em `data/` (coleta e cadastro), `models/` (volatilidade e regimes), `analysis/` (backtest e bootstrap) e `visualization/` (relatórios diagnósticos). 
 Toda a implementação se encontra em código aberto no endereço #link("https://github.com/gtazevedo/credit-tail-analytic")[https://github.com/gtazevedo/credit-tail-analytic].
 
-A classe `CreditRiskEngine` (`risk_pipeline.py`) orquestra as etapas de modelagem e consolidação:
+#block(breakable: false)[
+  A classe `CreditRiskEngine` (`risk_pipeline.py`) orquestra as etapas de modelagem e consolidação:
 
-```python
-df_vol = VolatilityEstimator().build_volatility_features(df_clean, split_date)
-df_res = pd.merge(RegimeClassifier().run_kmeans_regimes(df_vol, split_date, features),
-                  RegimeClassifier().run_hmm_regimes(df_vol, split_date, features), on=['Ticker', 'Data', 'Indexador_Grupo'])
-score = (0.30 * df_res['Prob_Crise_HMM'].fillna(0) + 0.70 * df_res['Prob_Crise_KMeans'].fillna(0)) * 100
-df_res['Credit_Tail_Risk_Score'] = score.groupby(df_res['Ticker']).transform(
-    lambda x: x.ewm(span=21, min_periods=1, adjust=False).mean()
-)
-```
+  ```python
+  df_vol = VolatilityEstimator().build_volatility_features(df_clean, split_date)
+  df_res = pd.merge(RegimeClassifier().run_kmeans_regimes(df_vol, split_date, features),
+                    RegimeClassifier().run_hmm_regimes(df_vol, split_date, features), on=['Ticker', 'Data', 'Indexador_Grupo'])
+  score = (0.30 * df_res['Prob_Crise_HMM'].fillna(0) + 0.70 * df_res['Prob_Crise_KMeans'].fillna(0)) * 100
+  df_res['Credit_Tail_Risk_Score'] = score.groupby(df_res['Ticker']).transform(
+      lambda x: x.ewm(span=21, min_periods=1, adjust=False).mean()
+  )
+  ```
+]
 
 A execução no terminal confirma a aderência das fases:
 

@@ -14,7 +14,7 @@ de carteira para evitar viés de sobrevivência e _look-ahead bias_. A @tab_vali
     #set text(size: 7.5pt)
     #set table(inset: (x: 3.5pt, y: 2pt))
     #table(
-      stroke: 0.5pt,
+      stroke: (x, y) => if y == 0 { (top: 0.8pt, bottom: if x >= 4 { 0.3pt } else { none }) } else if y == 1 { (bottom: 0.6pt) } else { (bottom: 0.25pt + luma(190)) },
       columns: (1.4fr, 0.6fr, 1.3fr, 1.3fr, 1.1fr, 1.1fr, 1.1fr),
       align: (left + horizon, center + horizon, center + horizon, center + horizon, center + horizon, center + horizon, center + horizon),
       table.header(
@@ -29,16 +29,16 @@ de carteira para evitar viés de sobrevivência e _look-ahead bias_. A @tab_vali
       [CDI Spread], [257], [68 (26,5%)], [224 (87,2%)], [77 (30,0%)], [89 (34,6%)], [112 (43,6%)],
       [IPCA], [365], [207 (56,7%)], [334 (91,5%)], [240 (65,8%)], [254 (69,6%)], [281 (77,0%)],
       [Pré-Fixado], [1], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)], [0 (0,0%)],
-      [*Total Consolidado*], [*663*], [*296 (44,6%)*], [*598 (90,2%)*], [*339 (51,1%)*], [*366 (55,2%)*], [*420 (63,3%)*]
+      [*Total Consolidado*], [*663*], [*296 (44,6%)*], [*598 (90,2%)*], [*339 (51,1%)*], [*366 (55,2%)*], [*420 (63,3%)*],
+      table.hline(stroke: 0.8pt)
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 10pt)[Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Validação de Cauda: Não-Rejeição de Kupiec e Christoffersen no Out-of-Sample (2023–2026).]
 ) <tab_validacao_cauda>
 
-As rejeições da hipótese nula refletem o estresse de crédito entre 2023 e 2026 (Lojas Americanas, Light S.A. e Grupo Pão de Açúcar). No agregado das 663 séries, o teste de Kupiec aprovou 44,6% dos 
-casos (56,7% em IPCA e 52,5% em CDI Percentual), com menor taxa em CDI Spread (26,5%), estrato em que a menor dispersão basal torna saltos discretos mais propensos a exceder o quantil de 99%. 
+A cobertura incondicional de Kupiec foi insuficiente fora da amostra: apenas 44,6% das 663 séries passaram no teste (56,7% em IPCA, 52,5% em CDI Percentual e 26,5% em CDI Spread). Essa subestimação de violações extremas é uma limitação econométrica central do AR(1)-EGARCH(1,1,1)-t com parâmetros fixados no treino (2018–2022) diante dos eventos de 2023–2026 (Lojas Americanas, Light S.A. e Grupo Pão de Açúcar), agravada em CDI Spread pela menor dispersão basal frente a saltos discretos. 
 Na cobertura condicional conjunta a 5%, a não rejeição alcançou 55,2% (69,6% em IPCA e 57,5% em CDI Percentual), enquanto o teste de independência de Christoffersen registrou 90,2% de não rejeição 
 (100,0% em CDI Percentual, 91,5% em IPCA e 87,2% em CDI Spread), resultado compatível com a ausência de agrupamento de violações. Sob a distribuição t-Student, o `Expected_Shortfall_99` deriva do 
 mesmo quantil do `VaR_99` e preserva essa consistência.
@@ -54,7 +54,7 @@ econômicos. A @tab_lead_time_consolidado compara a antecipação do sinal Verme
     #set text(size: 7pt)
     #set table(inset: (x: 2pt, y: 1.5pt))
     #table(
-      stroke: 0.5pt,
+      stroke: (x, y) => if y == 0 { (top: 0.8pt, bottom: if x >= 3 { 0.3pt } else { none }) } else if y == 1 { (bottom: 0.6pt) } else { (bottom: 0.25pt + luma(190)) },
       columns: (1.5fr, 0.5fr, 0.9fr, 0.7fr, 0.7fr, 0.7fr, 0.7fr, 0.7fr, 0.7fr),
       align: (left+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon),
       table.header(
@@ -74,10 +74,11 @@ econômicos. A @tab_lead_time_consolidado compara a antecipação do sinal Verme
       [Dasa], [RP], [163,8%], [30 (AN)], [75 (AN)], [30 (AN)], [88 (AN)], [105 (AN)], [57 (AN)],
       [Unigel], [RE], [87,5%], [69 (AN)], [255 (AN)], [235 (AN)], [180 (AN)], [180 (AN)], [180 (AN)],
       [Casas Bahia], [RE], [56,1%], [F], [106 (AN)], [F], [F], [173 (AN)], [F],
-      [Pão de Açúcar], [RE], [190,7%], [77 (AT)], [793 (AN)], [148 (AN)], [178 (AN)], [180 (AN)], [180 (AN)]
+      [Pão de Açúcar], [RE], [190,7%], [77 (AT)], [793 (AN)], [148 (AN)], [178 (AN)], [180 (AN)], [180 (AN)],
+      table.hline(stroke: 0.8pt)
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Nota: Valores em dias úteis (du) para sinal Vermelho. RJ/RE = Rec. Jud./Extrajud.; RP = Reperf.; WV = Waiver; AN = Antecipado; AT = Atraso; F = Sem antecipação. \ Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 10pt)[Nota: Valores em dias úteis (du) para sinal Vermelho. RJ/RE = Rec. Jud./Extrajud.; RP = Reperf.; WV = Waiver; AN = Antecipado; AT = Atraso; F = Sem antecipação. \ Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Resumo Comparativo de Lead Time em Eventos Corporativos (Dias Úteis).]
 ) <tab_lead_time_consolidado>
@@ -86,7 +87,7 @@ Os resultados da @tab_lead_time_consolidado evidenciam o impacto da quarentena d
 o Gaussian HMM antecipou todos os nove episódios (100%), incluindo Unigel (180 du), Pão de Açúcar (180 du), Casas Bahia (173 du), CVC Corp (107 du), Multilaser (106 du), Dasa (105 du) e Light S.A. 
 (92 du); no evento das Lojas Americanas (560,5%), o HMM antecipou em 5 du e o K-Means em 2 du, enquanto o Ensemble atrasou 7 du (com antecipação de 5 du apenas sob o sinal Amarelo). O K-Means antecipou 
 oito dos nove casos na quarentena e não antecipou apenas o Grupo Casas Bahia (56,1%), cuja ausência de negócios nos 90 du prévios impediu o sinal Vermelho no K-Means e no Ensemble (embora o K-Means Amarelo tenha 
-alertado com 144 du), enquanto a persistência da matriz de transição manteve o alerta ativo no HMM (173 du na quarentena e 106 du no alerta contínuo).
+alertado com 144 du), enquanto a persistência da matriz de transição manteve o alerta ativo no HMM (173 du na quarentena e 106 du no alerta contínuo). Antecipações extensas no alerta contínuo (como 793 du no Pão de Açúcar e 255 du na Unigel) ou próximas à abertura do _Out-of-Sample_ refletem a permanência prolongada do HMM em estado de risco, o que exige avaliar os sinais pela quarentena de 180 du e pelo retorno líquido no _backtest_.
 
 == Relação entre Acurácia Preditiva e Rentabilidade no Backtest Financeiro
 
@@ -96,9 +97,9 @@ operacional de 50 bps por ordem e remuneração do caixa ocioso a 100% do CDI di
 total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a alocação inicial).
 
 #figure(
-  [#image("../imagens/backtest_pnl_portfolio.png", width: 100%)
+  [#image("../imagens/backtest_pnl_portfolio.png", width: 98%)
     #v(2pt)
-    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
+    #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Curva de Retorno Acumulado das Estratégias no Backtest Out-of-Sample.]
 ) <fig_backtest_pnl>
 
@@ -107,7 +108,7 @@ total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a 
     #set text(size: 7.2pt)
     #set table(inset: 2pt)
     #table(
-      stroke: 0.5pt,
+      stroke: (x, y) => if y == 0 { (top: 0.8pt, bottom: 0.6pt) } else { (bottom: 0.25pt + luma(190)) },
       columns: (1.5fr, 0.85fr, 0.68fr, 0.85fr, 0.95fr, 0.82fr, 0.95fr),
       align: (left+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon, center+horizon),
       [*Estratégia*], [*Retorno Total*], [*CAGR*], [*Volatilidade*], [*Máx. Drawdown*], [*Calmar Ratio*], [*Turnover (a.a.)*],
@@ -117,26 +118,28 @@ total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a 
       [HMM], [30,67%], [7,98%], [6,79%], [-5,47%], [1,459], [64,15%],
       [HMM (Vende Amarelo)], [35,61%], [9,14%], [9,07%], [-5,32%], [1,718], [79,64%],
       [Ensemble], [29,10%], [7,61%], [3,51%], [-4,27%], [1,783], [21,54%],
-      [Ensemble (Vende Amarelo)], [25,49%], [6,73%], [4,26%], [-4,62%], [1,456], [80,53%]
+      [Ensemble (Vende Amarelo)], [25,49%], [6,73%], [4,26%], [-4,62%], [1,456], [80,53%],
+      table.hline(stroke: 0.8pt)
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Nota: Retornos nominais líquidos de custo (50 bps), execução em $t+1$ e caixa a 100% do CDI (53,32%; 12,27% a.a.). Turnover anualizado (_one-way_): metade do volume negociado após a alocação inicial sobre o patrimônio médio. \ Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 10pt)[Nota: Retornos nominais líquidos de custo (50 bps), execução em $t+1$ e caixa a 100% do CDI (53,32%; 12,27% a.a.). Turnover anualizado (_one-way_): metade do volume negociado após a alocação inicial sobre o patrimônio médio. \ Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Métricas de Risco-Retorno do Backtest Financeiro.]
 ) <tab_metricas_backtest>
 
-Todas as estratégias superaram o retorno líquido do _Buy-and-Hold_ (22,34%, Calmar de 1,246 e _turnover_ de 4,43% a.a., oriundo apenas de 230 vencimentos em 109 datas, sem vendas). Nos modelos táticos, o Ensemble (Vende Vermelho, 30% HMM e 70% K-Means) registrou o menor _turnover_ (21,54% a.a., 179 vendas), maior Calmar (1,783), menor _drawdown_ ($-4,27\%$) e retorno de 29,10%, com reaplicações em 117 títulos por data; incluir o sinal Amarelo elevou as vendas a 588 e o _turnover_ a 80,53% a.a., o que reduziu o retorno a 25,49% (Calmar de 1,456) pelo custo de 50 bps. O HMM (Vende Amarelo) obteve 35,61% (CAGR de 9,14%, Calmar de 1,718), mas com _turnover_ de 79,64% a.a. (330 vendas) e volatilidade de 9,07% por concentrar compras em média de 13 títulos por data. O K-Means Vende Amarelo seguiu padrão análogo (30,17%, 82,32% a.a., 344 vendas, volatilidade de 8,16%), enquanto K-Means (29,74%, 32,89% a.a., 219 vendas) e HMM base (30,67%, 64,15% a.a., 311 vendas) operaram em faixa intermediária. Embora abaixo do CDI (53,32%), todas superaram o _Buy-and-Hold_.
+Todas as estratégias superaram o retorno líquido do _Buy-and-Hold_ (22,34%, Calmar de 1,246 e _turnover_ de 4,43% a.a., oriundo apenas de 230 vencimentos em 109 datas, sem vendas). Nos modelos táticos, o Ensemble (Vende Vermelho, 30% HMM e 70% K-Means) registrou o menor _turnover_ (21,54% a.a., 179 vendas), 
+maior Calmar (1,783), menor _drawdown_ ($-4,27\%$) e retorno de 29,10%, com reaplicações em 117 títulos por data; incluir o sinal Amarelo elevou as vendas a 588 e o _turnover_ a 80,53% a.a., o que reduziu o retorno a 25,49% (Calmar 1,456) e expôs sobreajuste _In-Sample_. O HMM (Vende Amarelo) obteve 35,61% (CAGR de 
+9,14%, Calmar de 1,718), mas com _turnover_ de 79,64% a.a. (330 vendas) e volatilidade de 9,07% por concentrar compras em média de 13 títulos por data. O K-Means Vende Amarelo seguiu padrão análogo (30,17%, 82,32% a.a., 344 vendas, volatilidade de 8,16%), enquanto K-Means (29,74%, 32,89% a.a., 219 vendas) e 
+HMM base (30,67%, 64,15% a.a., 311 vendas) operaram em faixa intermediária. Nenhuma estratégia superou o CDI acumulado (53,32%), pois custos de 50 bps e deságios setoriais pesaram sobre o carrego. O ganho restringe-se à proteção relativa ao _Buy-and-Hold_ em mandatos de crédito privado, sem substituir o CDI.
 
 == Validação por Block Bootstrap
 
-Para testar a hipótese nula unilateral de igualdade ou inferioridade de retorno frente ao _Buy-and-Hold_ ($H_0: Delta R <= 0$), aplicou-se reamostragem _bootstrap_ em blocos contíguos de tamanho fixo igual 
-a 20 dias úteis, com 10.000 iterações, de modo a preservar a autocorrelação de curto prazo dos retornos diários. A @fig_bootstrap apresenta as distribuições empíricas do retorno excedente anualizado 
-obtidas na simulação.
+Para testar $H_0: Delta R <= 0$ frente ao _Buy-and-Hold_, aplicou-se _bootstrap_ em blocos fixos de 20 dias úteis #cite(<kunsch1989jackknife>), com 10.000 iterações para preservar a autocorrelação de curto prazo (@fig_bootstrap).
 
 #figure(
-  [#image("../imagens/bootstrap_significance.png", width: 82%)
+  [#image("../imagens/bootstrap_significance.png", width: 78%)
     #v(2pt)
-    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
+    #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Distribuição do Retorno Excedente das Estratégias via Block Bootstrap (Blocos Fixos de 20 Dias Úteis).]
 ) <fig_bootstrap>
 

@@ -159,7 +159,8 @@ class EnsembleSensitivity:
     def _plot_sensitivity(self, df_grade: pd.DataFrame, stop_mode: str) -> None:
         '''Gera grafico de barras empilhado (3x1) com resultados da grade de sensibilidade.'''
         from matplotlib.ticker import FuncFormatter
-        fig, axes = plt.subplots(3, 1, figsize=(9.2, 6.6), sharex=True)
+        plt.rcParams['font.sans-serif'] = ['Arial', 'DejaVu Sans']
+        fig, axes = plt.subplots(3, 1, figsize=(6.5, 4.8), sharex=True)
 
         best_pos = int(np.argmax(df_grade['Calmar_Ratio'].values))
         idx_best = df_grade['Calmar_Ratio'].idxmax()
@@ -176,30 +177,30 @@ class EnsembleSensitivity:
             bars = ax.bar(x_labels, vals, color=cor, alpha=0.72, edgecolor='white')
             bars[best_pos].set_alpha(0.95)
             bars[best_pos].set_edgecolor('black')
-            bars[best_pos].set_linewidth(1.1)
+            bars[best_pos].set_linewidth(1.0)
 
-            ax.set_ylabel(label, fontsize=10)
-            ax.set_title(label, fontsize=11, fontweight='bold', pad=4)
+            ax.set_ylabel(label, fontsize=9)
+            ax.set_title(label, fontsize=9.5, fontweight='bold', pad=4)
             ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}".replace('.', ',')))
-            ax.tick_params(axis='y', labelsize=9.5)
+            ax.tick_params(axis='y', labelsize=8.5)
             ax.grid(axis='y', alpha=0.3)
 
             max_v = float(np.max(vals))
             min_v = float(np.min(vals))
             if min_v < 0 and max_v <= 0:
-                ax.set_ylim(min_v * 1.22, 0)
+                ax.set_ylim(min_v * 1.28, 0)
             else:
-                ax.set_ylim(0, max_v * 1.18)
+                ax.set_ylim(0, max_v * 1.24)
 
             for i, (bar, v) in enumerate(zip(bars, vals)):
                 v_num = float(v)
                 lbl = f"{v_num:.{decs}f}".replace('.', ',')
                 weight = 'bold' if i == best_pos else 'normal'
                 if v_num >= 0:
-                    y_pos = v_num + max_v * 0.022
+                    y_pos = v_num + max_v * 0.025
                     va = 'bottom'
                 else:
-                    y_pos = v_num - abs(min_v) * 0.025
+                    y_pos = v_num - abs(min_v) * 0.03
                     va = 'top'
                 ax.text(
                     bar.get_x() + bar.get_width() / 2,
@@ -207,16 +208,16 @@ class EnsembleSensitivity:
                     lbl,
                     ha='center',
                     va=va,
-                    fontsize=9.5,
+                    fontsize=8.0,
                     fontweight=weight,
                 )
 
-        axes[-1].set_xlabel('Peso HMM (w_HMM)', fontsize=10.5, fontweight='bold')
-        axes[-1].tick_params(axis='x', rotation=0, labelsize=10)
+        axes[-1].set_xlabel('Peso HMM (w_HMM)', fontsize=9.5, fontweight='bold')
+        axes[-1].tick_params(axis='x', rotation=0, labelsize=8.5)
 
-        plt.tight_layout(h_pad=0.9)
+        plt.tight_layout(h_pad=0.8)
         out_path = str(graficos_dir() / f'sensitivity_ensemble_{stop_mode.lower()}.png')
-        plt.savefig(out_path, dpi=220, bbox_inches='tight')
+        plt.savefig(out_path, dpi=300, bbox_inches='tight')
         plt.close()
         logger.info(f'Grafico de sensibilidade salvo em {out_path}')
 

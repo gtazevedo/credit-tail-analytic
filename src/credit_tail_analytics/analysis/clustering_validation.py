@@ -99,18 +99,20 @@ def plot_elbow_silhouette(
     # ---------------------------------------------------------------
     # Figura 1: Elbow + Silhouette lado a lado
     # ---------------------------------------------------------------
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+    plt.rcParams['font.sans-serif'] = ['Arial', 'DejaVu Sans']
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.8, 3.1))
 
     # Elbow
-    ax1.plot(ks, inertias, 'o-', color='steelblue', linewidth=2, markersize=8)
-    ax1.axvline(x=k_chosen, color='firebrick', linestyle='--', linewidth=1.5,
+    ax1.plot(ks, inertias, 'o-', color='steelblue', linewidth=1.8, markersize=5.5)
+    ax1.axvline(x=k_chosen, color='firebrick', linestyle='--', linewidth=1.3,
                 label=f'k={k_chosen} (escolhido)')
-    ax1.set_xlabel('Número de Clusters (k)')
-    ax1.set_ylabel('Inércia Total (Within-Cluster Sum of Squares)')
-    ax1.set_title('Elbow Method')
+    ax1.set_xlabel('Número de Clusters (k)', fontsize=8.5)
+    ax1.set_ylabel('Inércia Total (WSS)', fontsize=8.5)
+    ax1.set_title('Elbow Method', fontsize=9.5, fontweight='bold')
     ax1.set_xticks(ks)
+    ax1.tick_params(axis='both', labelsize=8)
     ax1.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.1e}".replace('.', ',')))
-    ax1.legend()
+    ax1.legend(fontsize=8)
     ax1.grid(alpha=0.3)
 
     # Curva de variacao percentual (taxa de reducao de inercia)
@@ -121,28 +123,29 @@ def plot_elbow_silhouette(
             for i in range(1, len(inertias))
         ]
         ax1_b.bar(ks[1:], delta_pct, alpha=0.2, color='steelblue', width=0.4, label='Redução (%)')
-        ax1_b.set_ylabel('Redução de Inércia (%)', color='steelblue', alpha=0.7)
-        ax1_b.tick_params(axis='y', labelcolor='steelblue')
+        ax1_b.set_ylabel('Redução (%)', color='steelblue', alpha=0.8, fontsize=8.5)
+        ax1_b.tick_params(axis='y', labelcolor='steelblue', labelsize=8)
 
     # Silhouette Score medio
     from matplotlib.ticker import FuncFormatter
-    ax2.plot(ks, silhouette_medias, 's-', color='darkgreen', linewidth=2, markersize=8)
-    ax2.axvline(x=k_chosen, color='firebrick', linestyle='--', linewidth=1.5,
+    ax2.plot(ks, silhouette_medias, 's-', color='darkgreen', linewidth=1.8, markersize=5.5)
+    ax2.axvline(x=k_chosen, color='firebrick', linestyle='--', linewidth=1.3,
                 label=f'k={k_chosen} (escolhido)')
     idx_best_sil = int(np.nanargmax(silhouette_medias))
     ax2.scatter([ks[idx_best_sil]], [silhouette_medias[idx_best_sil]],
-                color='gold', s=150, zorder=5, edgecolor='black', label=f'Melhor k={ks[idx_best_sil]}')
-    ax2.set_xlabel('Número de Clusters (k)')
-    ax2.set_ylabel('Silhouette Score Médio')
-    ax2.set_title('Silhouette Score por k')
+                color='gold', s=85, zorder=5, edgecolor='black', label=f'Melhor k={ks[idx_best_sil]}')
+    ax2.set_xlabel('Número de Clusters (k)', fontsize=8.5)
+    ax2.set_ylabel('Silhouette Score Médio', fontsize=8.5)
+    ax2.set_title('Silhouette Score por k', fontsize=9.5, fontweight='bold')
     ax2.yaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.4f}".replace('.', ',')))
     ax2.set_xticks(ks)
-    ax2.legend()
+    ax2.tick_params(axis='both', labelsize=8)
+    ax2.legend(fontsize=8)
     ax2.grid(alpha=0.3)
 
-    plt.tight_layout()
+    plt.tight_layout(w_pad=1.6)
     out1 = os.path.join(output_dir, f'{filename_prefix}_elbow_silhouette.png')
-    plt.savefig(out1, dpi=180, bbox_inches='tight')
+    plt.savefig(out1, dpi=300, bbox_inches='tight')
     plt.close()
     logger.info(f'Grafico Elbow + Silhouette salvo em {out1}')
 

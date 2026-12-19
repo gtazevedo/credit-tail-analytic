@@ -16,7 +16,7 @@ winsorização bilateral nos percentis 1% e 99%.
     #set table(inset: 2.2pt)
     #show raw: set text(size: 7pt)
     #table(
-      stroke: 0.5pt,
+      stroke: (x, y) => if y == 0 { (top: 0.8pt, bottom: 0.6pt) } else { (bottom: 0.25pt + luma(190)) },
       columns: (auto, 1fr, 1.2fr, 1.1fr, 1fr, 1fr, 1.3fr, 1.1fr),
       align: (left + horizon, center + horizon, center + horizon, center + horizon, center + horizon, center + horizon, center + horizon, center + horizon),
       [*Variável*], [*Média*], [*Desv.*\ *Padrão*], [*Mediana*], [*Q1 (25%)*], [*Q3 (75%)*], [*Assimetria*], [*Exc.*\ *Curtose*],
@@ -27,10 +27,11 @@ winsorização bilateral nos percentis 1% e 99%.
       [`ES_Lag5_Diff` (bruta)], [0,038], [226,969], [−0,001], [−0,179], [0,162], [−0,50], [5.266,99],
       [`ES_Lag5_Diff` (wins. 1%/99%)], [0,041], [1,844], [−0,001], [−0,179], [0,162], [3,73], [151,15],
       [`Volatilidade_EGARCH` (bruta)], [6,629], [106,709], [0,303], [0,203], [0,472], [30,43], [1.449,89],
-      [`Volatilidade_EGARCH` (wins. 1%/99%)], [0,613], [2,060], [0,303], [0,203], [0,472], [13,71], [217,82]
+      [`Volatilidade_EGARCH` (wins. 1%/99%)], [0,613], [2,060], [0,303], [0,203], [0,472], [13,71], [217,82],
+      table.hline(stroke: 0.8pt)
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Nota: Amostra In-Sample com $n = 206.713$ observações (2018 a 2022); `Delta_Spread` ($n = 201.694$) apresenta excesso de curtose de 6.926,07. \ Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 10pt)[Nota: Amostra In-Sample com $n = 206.713$ observações (2018 a 2022); `Delta_Spread` ($n = 201.694$) apresenta excesso de curtose de 6.926,07. \ Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Estatísticas Descritivas das Variáveis de Entrada e Referência no Período In-Sample (2018 a 2022).]
 ) <tab_descritiva>
@@ -52,7 +53,7 @@ uma vez que 7 séries situadas exatamente no limiar de 30 pregões perderam uma 
     #set text(size: 8pt)
     #set table(inset: 2.2pt)
     #table(
-      stroke: 0.5pt,
+      stroke: (x, y) => if y == 0 { (top: 0.8pt, bottom: 0.6pt) } else { (bottom: 0.25pt + luma(190)) },
       columns: (1.5fr, 1fr, 1.2fr, 1fr, 1.2fr),
       align: center + horizon,
       [*Indexador*], [*Total*], [*Estacionárias (Delta Spread)*], [*Taxa (%)*], [*Spread Bruto*],
@@ -60,10 +61,11 @@ uma vez que 7 séries situadas exatamente no limiar de 30 pregões perderam uma 
       [CDI Spread], [353], [324], [91,8%], [Não-Estacionário],
       [IPCA], [417], [408], [97,8%], [Não-Estacionário],
       [Pré-Fixado], [4], [4], [100,0%], [Não-Estacionário],
-      [*Total*], [*889*], [*846*], [*95,2%*], [*Não-Estacionário*]
+      [*Total*], [*889*], [*846*], [*95,2%*], [*Não-Estacionário*],
+      table.hline(stroke: 0.8pt)
     )
     #v(2pt)
-    #align(left, text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 10pt)[Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Resultados do Teste ADF ($alpha = 5\%$) por Indexador.]
 ) <tab_adf>
@@ -88,13 +90,15 @@ impede a inclusão simultânea de `VaR_99` com `Expected_Shortfall_99`, cujo $r 
 transformação logarítmica ($ln(1 + x)$) do Calinski-Harabasz, sem pesos arbitrários.
 
 #figure(
-  [#image("../imagens/feature_selection_ranking.png", width: 90%)
+  [#image("../imagens/feature_selection_ranking.png", width: 100%)
     #v(2pt)
-    #text(size: 8.5pt)[Fonte: Elaborado pelo autor (2026).]],
+    #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Ordenação de Subconjuntos de Variáveis pelo Método de Contagem de Borda.]
 ) <fig_feature_selection>
 
-O trio adotado (`Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff`) classificou-se em segundo lugar geral na Contagem de Borda (73 pontos, superado apenas por `Taxa_ZScore`, `Volatilidade_EGARCH` e `PU_Drawdown_60d`, com 76 pontos) e em primeiro entre os subconjuntos restritos ao domínio de spread e cauda (@fig_feature_selection). A escolha apoiou-se exclusivamente em critérios _In-Sample_ e teóricos _ex-ante_, uma vez que o trio alcançou o menor Índice Davies-Bouldin de todo o experimento (0,5180, ante 0,5772 do primeiro colocado), manteve Silhouette elevado (0,7439) e baixa correlação interna ($|r| <= 0,324$), e evitou distorções de preço unitário associadas a amortizações e pagamento de cupons em `PU_Drawdown_60d`. A adoção de `Expected_Shortfall_99` frente à volatilidade isolada e ao `VaR_99` (quinto lugar, 67 pontos) seguiu a propriedade de coerência de risco demonstrada por #cite(<artzner1999>, form: "prose") e #cite(<acerbi2002>, form: "prose").
+O trio adotado (`Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff`) classificou-se em segundo lugar geral na Contagem de Borda (73 pontos, superado apenas por `Taxa_ZScore`, `Volatilidade_EGARCH` e `PU_Drawdown_60d`, com 76 pontos) e em primeiro entre os subconjuntos restritos ao domínio de spread e cauda (@fig_feature_selection). A escolha apoiou-se exclusivamente em critérios 
+_In-Sample_ e teóricos _ex-ante_, uma vez que o trio alcançou o menor Índice Davies-Bouldin de todo o experimento (0,5180, ante 0,5772 do primeiro colocado), manteve Silhouette elevado (0,7439) e baixa correlação interna ($|r| <= 0,324$), e evitou distorções de preço unitário associadas a amortizações e pagamento de cupons em `PU_Drawdown_60d`. A adoção de `Expected_Shortfall_99` frente 
+à volatilidade isolada e ao `VaR_99` (quinto lugar, 67 pontos) seguiu a propriedade de coerência de risco demonstrada por #cite(<artzner1999>, form: "prose") e Acerbi e Tasche (#cite(<acerbi2002>, form: "year")).
 
 == Implementação em Código-Fonte
 

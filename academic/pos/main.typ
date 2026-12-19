@@ -4,7 +4,7 @@
   titulo: "Modelagem de Risco de Cauda no Mercado de Crédito Privado: Uma Abordagem Híbrida via EGARCH-t e Modelos Ocultos de Markov",
   autor: "Guilherme Tolotti Azevedo",
   ano: "2026",
-  mes: "Novembro",
+  mes: "Dezembro",
   local: "Belo Horizonte"
 )
 
@@ -22,8 +22,12 @@
 #include "secoes/11_links.typ"
 
 // 12. REFERÊNCIAS
+#pagebreak(weak: true)
 = Referências <sec_referencias>
 #text(size: 12pt)[
-  #set par(leading: 0.4em, spacing: 0.55em, first-line-indent: 0pt, justify: false)
+  #set par(leading: 0.4em, spacing: 0.78em, first-line-indent: 0pt, justify: false)
+  #show "Em:": "In:"
+  #show "  ": " "
+  #show " ;": ";"
   #bibliography("referencias.bib", title: none, style: "associacao-brasileira-de-normas-tecnicas")
 ]
