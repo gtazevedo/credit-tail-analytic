@@ -38,7 +38,7 @@ enquanto a autocorrelação residual remanescente decorre da negociação espars
 
 == Agrupamento Não Supervisionado: K-Means
 
-O K-Means atua como linha de base estática #cite(<bishop2006pattern>) sobre `Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff` e particiona cada estrato de indexador em $k=3$ regimes pelo algoritmo de Lloyd. A escolha de $k=3$ reflete a escala 
+O K-Means atua como linha de base estática sobre `Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff` e particiona cada estrato de indexador em $k=3$ regimes pelo algoritmo de Lloyd #cite(<bishop2006pattern>). A escolha de $k=3$ reflete a escala 
 operacional de três níveis de risco e encontra respaldo no _Elbow Method_ e no índice _Silhouette_ (@fig_cluster_validation). No estrato `IPCA` ($n = 145.734$), o índice _Silhouette_ permanece elevado em $k=3$ ($0,7409$, com inércia de $490.511,87$, 
 próximo aos $0,7544$ de $k=2$) antes de reduzir-se a $0,4914$ em $k=4$. Em `CDI_Spread` ($n = 43.353$), $k=3$ atinge o ótimo global ($0,7066$, frente a $0,6401$ em $k=2$ e $0,5726$ em $k=4$). Já em `CDI_Percentual` ($n = 16.776$), a imposição de $k=3$ 
 para padronizar os regimes entre indexadores acarreta perda de coesão geométrica ($0,3391$, em comparação a $0,7172$ em $k=2$) e menor separação entre os grupos. O _Label Switching_ foi evitado pela ordenação determinística dos centroides em ordem crescente das variáveis de risco.

@@ -20,6 +20,6 @@ apresenta baixa liquidez. Conforme sintetizado por Sheng e Saito (#cite(<sheng20
 - Em geral as emissões não são conversíveis em ações;
 - Alguns investidores adquirem debêntures e as mantêm até o vencimento.
 
-Essas características persistem nos dados observados, com volumes concentrados abaixo de R\$ 1 milhão e retenção até o vencimento #cite(<barra2021estudo>)#cite(<anbima2026recorde>). Em contrapartida, 
+Essas características persistem nos dados observados, com volumes concentrados abaixo de R\$ 1 milhão e retenção até o vencimento #cite(<barra2021estudo>). Em contrapartida, 
 os prazos alongaram-se, com mediana de 6,0 anos na emissão e de 5,12 anos de prazo residual nas negociações secundárias. Nesse contexto de prazos longos e baixa liquidez, a identificação 
 de regimes latentes permite detectar aumentos de risco antes de quedas relevantes de preço.

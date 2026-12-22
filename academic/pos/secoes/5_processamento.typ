@@ -47,8 +47,8 @@ e `Spread_Skew_Intraday`) foram examinadas apenas na etapa exploratória e desca
 
 Aplicou-se winsorização bilateral nos percentis 1% e 99% sobre todas as variáveis de entrada, entre elas `Volatilidade_EGARCH`, `Expected_Shortfall_99` e `ES_Lag5_Diff`, com limites calibrados no período _In-Sample_ e 
 replicados no _Out-of-Sample_ para evitar viés prospectivo (_look-ahead bias_). Para `VaR_99` e `Expected_Shortfall_99`, valores positivos representam perdas (abertura adversa do spread), no mesmo sentido de risco das 
-demais variáveis de entrada, e os cálculos em janelas móveis e defasadas foram executados sem preenchimento retroativo com observações futuras. O escalonamento adotou o `RobustScaler` #cite(<rousseeuw2011robust>) por ativo, 
-que subtrai a mediana e divide os valores pelo intervalo interquartil (IQR), com limite inferior equivalente a 10% do IQR global do estrato de indexador e truncamento em $[-10, 10]$. Esse mesmo pré-processamento é executado antes da seleção 
+demais variáveis de entrada, e os cálculos em janelas móveis e defasadas foram executados sem preenchimento retroativo com observações futuras. O escalonamento adotou o `RobustScaler` por ativo, 
+que subtrai a mediana e divide os valores pelo intervalo interquartil (IQR) #cite(<rousseeuw2011robust>), com limite inferior equivalente a 10% do IQR global do estrato de indexador e truncamento em $[-10, 10]$. Esse mesmo pré-processamento é executado antes da seleção 
 de variáveis, da validação do número de grupos e do ajuste do K-Means e do HMM.
 
 == Implementação em Código-Fonte <subcap_implementacao_preprocessor>
