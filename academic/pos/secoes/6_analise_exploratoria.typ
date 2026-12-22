@@ -37,10 +37,10 @@ winsorização bilateral nos percentis 1% e 99%.
 ) <tab_descritiva>
 
 O afastamento entre médias e medianas nas variáveis de volatilidade e cauda quantifica a assimetria gerada por variações discretas e pouco frequentes nas cotações. A winsorização bilateral nos percentis 1% e 99% reduziu o 
-excesso de curtose de `Expected_Shortfall_99` de $2.047,05$ para $260,81$ e o de `ES_Lag5_Diff` de $5.266,99$ para $151,15$e atenuou a influência de observações extremas sobre a formação dos agrupamentos. As métricas 
+excesso de curtose de `Expected_Shortfall_99` de $2.047,05$ para $260,81$ e o de `ES_Lag5_Diff` de $5.266,99$ para $151,15$ e atenuou a influência de observações extremas sobre a formação dos agrupamentos. As métricas 
 `VaR_99` e `Expected_Shortfall_99` adotam convenção de sinal positivo (valores maiores ou iguais a zero), pois mensuram a perda esperada decorrente da abertura adversa do spread na cauda superior de `Delta_Spread`. A variável 
 `Taxa_ZScore` apresenta excesso de curtose moderado ($1,06$ na série bruta e $-0,10$ na série winsorizada), situado no intervalo $[-2, +2]$ indicado por #cite(<hair2010multivariate>, form: "prose") para premissas de normalidade 
-assintóticae facilita a convergência na estimação das matrizes de covariância do HMM.
+assintótica e facilita a convergência na estimação das matrizes de covariância do HMM.
 
 == Teste de Estacionariedade dos Spreads (ADF)
 
@@ -70,7 +70,7 @@ uma vez que 7 séries situadas exatamente no limiar de 30 pregões perderam uma 
   caption: [Resultados do Teste ADF ($alpha = 5\%$) por Indexador.]
 ) <tab_adf>
 
-Em nível (`Taxa_Ativo`), 86,0% das 896 séries avaliadas (771) apresentaram não estacionariedade. Após a primeira diferença (`Delta_Spread`), 95,2% das 889 séries válidas (846) rejeitaram $H_0$ ao nível de 5%e confirmaram 
+Em nível (`Taxa_Ativo`), 86,0% das 896 séries avaliadas (771) apresentaram não estacionariedade. Após a primeira diferença (`Delta_Spread`), 95,2% das 889 séries válidas (846) rejeitaram $H_0$ ao nível de 5% e confirmaram 
 a estacionariedade requerida pela modelagem EGARCH. Os 4,8% restantes (43 séries) concentram títulos com histórico reduzido e negociação esparsa. A categoria CDI Percentual compreende 115 séries (95,7% estacionárias após a 
 conversão em spread equivalente) e constitui estrato específico na clusterização (`CDI_Percentual`), separado de `CDI_Spread` e `IPCA`, visto que sua remuneração oscila em percentual do DI em vez de spread aditivo. Já
 as 4 séries prefixadas (850 observações, 0,41% do treino), embora estratificadas no ajuste dos modelos, não são detalhadas na validação diagnóstica de $k$ por baixa representatividade amostral.
@@ -85,9 +85,9 @@ incidência de valores iguais a zero (29,12% no treino, 39,05% na Faixa 3 e 64.1
 2. *Índice Davies-Bouldin* #cite(<davies1979cluster>): avalia a razão entre a dispersão intra-_cluster_ e a distância euclidiana entre centroides, em que valores menores indicam maior separação relativa entre grupos;
 3. *Índice Calinski-Harabasz* #cite(<calinski1974dendrite>): expressa a razão entre a variância inter-_cluster_ e intra-_cluster_ ponderada pelos graus de liberdade, em que magnitudes superiores refletem maior separação entre grupos.
 
-Para mitigar divergências de ordenação entre métricas individuais #cite(<saeys2008robust>) e evitar redundância geométrica, exigiram-se duas restrições no período de treino, consistentes em possuir correlação de Pearson $|r| < 0,70$ entre qualquer par de variáveis (critério que 
+Para evitar redundância geométrica, exigiram-se duas restrições no período de treino, consistentes em correlação de Pearson $|r| < 0,70$ entre qualquer par de variáveis (critério que 
 impede a inclusão simultânea de `VaR_99` com `Expected_Shortfall_99`, cujo $r = 0,9941$, e de `Volatilidade_EGARCH` com `Expected_Shortfall_99`, com $r = 0,9862$) e na presença obrigatória de ao menos uma métrica de nível de risco 
-(`Volatilidade_EGARCH`, `VaR_99` ou `Expected_Shortfall_99`). Os 30 subconjuntos válidos ($K in \{2, 3\}$) foram ordenados pelo Método de Borda (_Borda Count_) #cite(<borda1781>)#cite(<ho1994decision>) após 
+(`Volatilidade_EGARCH`, `VaR_99` ou `Expected_Shortfall_99`). Para mitigar divergências de ordenação entre as três métricas individuais, os 30 subconjuntos válidos ($K in \{2, 3\}$) foram agregados pelo Método de Borda (_Borda Count_) #cite(<borda1781>)#cite(<ho1994decision>)#cite(<saeys2008robust>) após 
 transformação logarítmica ($ln(1 + x)$) do Calinski-Harabasz, sem pesos arbitrários.
 
 #figure(
@@ -98,7 +98,7 @@ transformação logarítmica ($ln(1 + x)$) do Calinski-Harabasz, sem pesos arbit
 ) <fig_feature_selection>
 
 O trio adotado (`Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff`) classificou-se em segundo lugar geral na Contagem de Borda (73 pontos, superado apenas por `Taxa_ZScore`, `Volatilidade_EGARCH` e `PU_Drawdown_60d`, com 76 pontos) e em primeiro entre os subconjuntos restritos ao domínio de spread e cauda (@fig_feature_selection). A escolha apoiou-se exclusivamente em critérios 
-_In-Sample_ e teóricos _ex-ante_, uma vez que o trio alcançou o menor Índice Davies-Bouldin de todo o experimento (0,5180, ante 0,5772 do primeiro colocado), manteve Silhouette elevado (0,7439) e baixa correlação interna ($|r| <= 0,324$), e evitou distorções de preço unitário associadas a amortizações e pagamento de cupons em `PU_Drawdown_60d`. A adoção de `Expected_Shortfall_99` frente 
+_In-Sample_ e teóricos _ex-ante_, uma vez que o trio alcançou o menor Índice Davies-Bouldin de todo o experimento (0,5180, ante 0,5772 do primeiro colocado), manteve Silhouette elevado (0,7439) e baixa correlação interna ($|r| <= 0,324$), e isolou o risco de crédito de oscilações de preço unitário ligadas à curva de juros (_duration_), a amortizações e a pagamentos de cupons presentes no PU bruto de `PU_Drawdown_60d`. A adoção de `Expected_Shortfall_99` frente 
 à volatilidade isolada e ao `VaR_99` (quinto lugar, 67 pontos) seguiu a propriedade de coerência de risco demonstrada por #cite(<artzner1999>, form: "prose") e Acerbi e Tasche (#cite(<acerbi2002>, form: "year")).
 
 == Implementação em Código-Fonte

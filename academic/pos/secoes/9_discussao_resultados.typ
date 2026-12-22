@@ -131,7 +131,7 @@ total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a 
 
 Todas as estratégias superaram o retorno líquido do _Buy-and-Hold_ (22,34%, Calmar de 1,246 e _turnover_ de 4,43% a.a., oriundo apenas de 230 vencimentos em 109 datas, sem vendas). Nos modelos táticos, o Ensemble (Vende Vermelho, 30/70) 
 registrou o menor _turnover_ (21,54% a.a., 179 vendas, custo estimado de 0,22% a.a.), maior Calmar (1,783), menor _drawdown_ ($-4,27\%$) e retorno de 29,10%, diluído em 117 títulos por reaplicação. Incluir o sinal Amarelo elevou as vendas 
-a 588 e o giro a 80,53% a.a. (custo de cerca de 0,81% a.a.)e reduziu o retorno a 25,49% (Calmar 1,456), padrão compatível com sobreajuste _In-Sample_. O HMM (Vende Amarelo) obteve 35,61% (CAGR de 9,14%, Calmar de 1,718), mas com giro de 79,64% a.a. 
+a 588 e o giro a 80,53% a.a. (custo de cerca de 0,81% a.a.) e reduziu o retorno a 25,49% (Calmar 1,456), padrão compatível com sobreajuste _In-Sample_. O HMM (Vende Amarelo) obteve 35,61% (CAGR de 9,14%, Calmar de 1,718), mas com giro de 79,64% a.a. 
 (330 vendas) e volatilidade de 9,07% por concentrar compras em 13 títulos por data; o K-Means Vende Amarelo seguiu padrão similar (30,17%, 82,32% a.a., 344 vendas, volatilidade de 8,16%), enquanto K-Means (29,74%, 32,89% a.a., 219 vendas) e HMM base 
 (30,67%, 64,15% a.a., 311 vendas) ficaram em faixa intermediária. Nenhuma regra superou o CDI acumulado (53,32%), pois custos de 50 bps e deságios setoriais limitaram o carrego; o ganho concentra-se na proteção relativa ao _Buy-and-Hold_ em mandatos de crédito privado.
 
