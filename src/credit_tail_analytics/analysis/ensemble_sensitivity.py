@@ -164,7 +164,7 @@ class EnsembleSensitivity:
 
         best_pos = int(np.argmax(df_grade['Calmar_Ratio'].values))
         idx_best = df_grade['Calmar_Ratio'].idxmax()
-        x_labels = [f"{w:.1f}".replace('.', ',') for w in df_grade['w_HMM']]
+        x_labels = [f"{int(round(w * 100))}/{int(round((1 - w) * 100))}" for w in df_grade['w_HMM']]
 
         metricas = [
             ('CAGR_%', 'CAGR (%)', 'steelblue', 2),
@@ -212,8 +212,16 @@ class EnsembleSensitivity:
                     fontweight=weight,
                 )
 
-        axes[-1].set_xlabel('Peso HMM (w_HMM)', fontsize=9.5, fontweight='bold')
-        axes[-1].tick_params(axis='x', rotation=0, labelsize=8.5)
+        regra_lbl = 'Vende Amarelo' if stop_mode == 'Amarelo' else 'Vende Vermelho'
+        axes[-1].set_xlabel(
+            f'Ponderação do Ensemble (% HMM / % K-Means) — Regra {regra_lbl}',
+            fontsize=9.0,
+            fontweight='bold',
+        )
+        axes[-1].tick_params(axis='x', rotation=0, labelsize=8.0)
+        for idx_tick, tick_lbl in enumerate(axes[-1].get_xticklabels()):
+            if idx_tick == best_pos:
+                tick_lbl.set_fontweight('bold')
 
         plt.tight_layout(h_pad=0.8)
         out_path = str(graficos_dir() / f'sensitivity_ensemble_{stop_mode.lower()}.png')

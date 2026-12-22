@@ -103,7 +103,7 @@ def plot_elbow_silhouette(
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.8, 3.1))
 
     # Elbow
-    ax1.plot(ks, inertias, 'o-', color='steelblue', linewidth=1.8, markersize=5.5)
+    ax1.plot(ks, inertias, 'o-', color='steelblue', linewidth=1.8, markersize=5.5, label='Inércia (WSS)')
     ax1.axvline(x=k_chosen, color='firebrick', linestyle='--', linewidth=1.3,
                 label=f'k={k_chosen} (escolhido)')
     ax1.set_xlabel('Número de Clusters (k)', fontsize=8.5)
@@ -112,7 +112,6 @@ def plot_elbow_silhouette(
     ax1.set_xticks(ks)
     ax1.tick_params(axis='both', labelsize=8)
     ax1.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.1e}".replace('.', ',')))
-    ax1.legend(fontsize=8)
     ax1.grid(alpha=0.3)
 
     # Curva de variacao percentual (taxa de reducao de inercia)
@@ -125,6 +124,13 @@ def plot_elbow_silhouette(
         ax1_b.bar(ks[1:], delta_pct, alpha=0.2, color='steelblue', width=0.4, label='Redução (%)')
         ax1_b.set_ylabel('Redução (%)', color='steelblue', alpha=0.8, fontsize=8.5)
         ax1_b.tick_params(axis='y', labelcolor='steelblue', labelsize=8)
+
+    h1, l1 = ax1.get_legend_handles_labels()
+    if len(inertias) > 1:
+        h2, l2 = ax1_b.get_legend_handles_labels()
+        ax1.legend(h1 + h2, l1 + l2, fontsize=7.5, loc='upper right')
+    else:
+        ax1.legend(h1, l1, fontsize=7.5, loc='upper right')
 
     # Silhouette Score medio
     from matplotlib.ticker import FuncFormatter

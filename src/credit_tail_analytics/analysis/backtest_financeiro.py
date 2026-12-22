@@ -797,6 +797,7 @@ class BacktestFinanceiro:
         """Gera forest plot das diferenças de retorno vs benchmark com IC 95%."""
         from matplotlib.ticker import FuncFormatter
         from matplotlib.patches import Patch
+        from matplotlib.lines import Line2D
         plt.rcParams['font.sans-serif'] = ['Arial', 'DejaVu Sans']
         df_plot = df_boot.copy().sort_values('Diferenca_Obs_%aa', ascending=True)
         label_map = {
@@ -845,7 +846,7 @@ class BacktestFinanceiro:
 
         x_min = min(float(df_plot['IC_95_Inferior_%aa'].min()), 0.0)
         x_max = max(float(df_plot['IC_95_Superior_%aa'].max()), 0.0)
-        ax.set_xlim(x_min - 0.5, x_max + 2.0)
+        ax.set_xlim(x_min - 0.5, x_max + 2.2)
         ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.1f}".replace('.', ',') if abs(x % 1) > 1e-6 else f"{int(round(x))}"))
 
         ax.set_yticks(y_pos)
@@ -857,11 +858,12 @@ class BacktestFinanceiro:
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
         legend_handles = [
-            Patch(facecolor='#27ae60', alpha=0.82, label=f'Rejeita H0 (p < {alpha_fmt})'),
+            Patch(facecolor='#27ae60', alpha=0.82, label=f'Rejeita H0 (p unilateral < {alpha_fmt})'),
             Patch(facecolor='#e74c3c', alpha=0.82, label='Não Rejeita H0'),
+            Line2D([0], [0], color='black', linewidth=1.3, marker='|', markersize=7, label='IC 95% bilateral (2,5%–97,5%)'),
             line_h0,
         ]
-        ax.legend(handles=legend_handles, loc='lower right', fontsize=8.0)
+        ax.legend(handles=legend_handles, loc='lower right', fontsize=7.6)
         plt.tight_layout()
 
         out_path = graficos_dir() / 'bootstrap_significance.png'

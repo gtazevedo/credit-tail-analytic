@@ -5,8 +5,8 @@ A arquitetura analítica combina um modelo econométrico de volatilidade condici
 == Modelagem Econométrica de Volatilidade (EGARCH-t)
 
 Avaliaram-se 32 especificações da família GARCH #cite(<engle1982autoregressive>)#cite(<bollerslev1986generalized>) com termo autorregressivo AR(1), defasagens ($p, q in \{1, 2\}$), funções de variância (GARCH, EGARCH, GJR, TARCH) e 
-inovações Normal e t-Student sobre as 772 debêntures do universo unificado com ao menos 50 observações válidas no período _In-Sample_ ($W_j = (sum I_(i,j)/N) times 100$). A @fig_ranking_garch exibe a posição média das especificações 
-nos critérios AIC e BIC, acompanhada da taxa de seleção ótima pelo menor AIC ($N=772$); por legibilidade, exibem-se os 10 modelos mais selecionados (88,0% do total).
+inovações Normal e t-Student sobre as 772 debêntures do universo unificado com ao menos 50 observações válidas no período _In-Sample_. A @fig_ranking_garch exibe a posição média das especificações nos critérios AIC e BIC, acompanhada 
+da taxa de seleção ótima pelo menor AIC, definida por $W_j = (sum_(i=1)^N I_(i,j) / N) times 100$, em que $I_(i,j) = 1$ quando o modelo $j$ obtém o menor AIC no ativo $i$ ($N=772$). Por legibilidade, exibem-se os 10 modelos mais selecionados (88,0% do total).
 
 #figure(
   [#image("../imagens/comparacao_modelos_ranking_n772_True.png", width: 100%)
@@ -26,7 +26,7 @@ $ ln(sigma_t^2) = omega + beta ln(sigma_(t-1)^2) + alpha ( abs(z_(t-1)) - E[abs(
 Para assegurar estabilidade numérica em séries de baixa liquidez, fixou-se um limite inferior para os graus de liberdade em $nu = max(2,05; nu_("est"))$, condição necessária para a existência do segundo momento estatístico, e impôs-se um 
 limite superior de volatilidade que retém $sigma_("est")(t) = sigma_("est")(t-1)$ por repetição do último valor válido anterior (_forward-fill_) quando a estimativa excede $max(20 times P_(99)(sigma_("IS")); 5,0)$. Nos ativos ilíquidos 
 em que o termo autorregressivo AR(1) ou os parâmetros de variância divergem na máxima verossimilhança, o estimador adota especificação de média nula e preserva medidas não negativas de risco na cauda superior. A @fig_diagnostico_residuos 
-confirma aprovação de 67,5% no teste de Ljung-Box e 95,5% no ARCH-LM ($alpha = 5\%$, $N=772$); a eliminação da heterocedasticidade condicional em 95,5% das séries sustenta as estimativas de `VaR_99` e `Expected_Shortfall_99`, 
+confirma aprovação de 67,5% no teste de Ljung-Box e 95,5% no ARCH-LM ($alpha = 5\%$, $N=772$). A eliminação da heterocedasticidade condicional em 95,5% das séries sustenta as estimativas de `VaR_99` e `Expected_Shortfall_99`, 
 enquanto a autocorrelação residual remanescente decorre da negociação esparsa no mercado secundário.
 
 #figure(
@@ -38,7 +38,10 @@ enquanto a autocorrelação residual remanescente decorre da negociação espars
 
 == Agrupamento Não Supervisionado: K-Means
 
-O K-Means atua como linha de base estática #cite(<bishop2006pattern>) sobre `Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff` e particiona cada estrato de indexador em $k=3$ regimes pelo algoritmo de Lloyd. A escolha de $k=3$ reflete a escala operacional de três níveis de risco e encontra respaldo no _Elbow Method_ e no índice _Silhouette_ (@fig_cluster_validation). No estrato `IPCA` ($n = 145.734$), o índice _Silhouette_ permanece elevado em $k=3$ ($0,7409$, com inércia de $490.511,87$, próximo aos $0,7544$ de $k=2$) antes de reduzir-se a $0,4914$ em $k=4$. Em `CDI_Spread` ($n = 43.353$), $k=3$ atinge o ótimo global ($0,7066$, frente a $0,6401$ em $k=2$ e $0,5726$ em $k=4$). Já em `CDI_Percentual` ($n = 16.776$), a imposição de $k=3$ para padronizar os regimes entre indexadores acarreta perda de coesão geométrica ($0,3391$, frente a $0,7172$ em $k=2$) e fronteiras mais difusas entre os estados. O _Label Switching_ foi evitado pela ordenação determinística dos centroides em ordem crescente das variáveis de risco.
+O K-Means atua como linha de base estática #cite(<bishop2006pattern>) sobre `Taxa_ZScore`, `Expected_Shortfall_99` e `ES_Lag5_Diff` e particiona cada estrato de indexador em $k=3$ regimes pelo algoritmo de Lloyd. A escolha de $k=3$ reflete a escala 
+operacional de três níveis de risco e encontra respaldo no _Elbow Method_ e no índice _Silhouette_ (@fig_cluster_validation). No estrato `IPCA` ($n = 145.734$), o índice _Silhouette_ permanece elevado em $k=3$ ($0,7409$, com inércia de $490.511,87$, 
+próximo aos $0,7544$ de $k=2$) antes de reduzir-se a $0,4914$ em $k=4$. Em `CDI_Spread` ($n = 43.353$), $k=3$ atinge o ótimo global ($0,7066$, frente a $0,6401$ em $k=2$ e $0,5726$ em $k=4$). Já em `CDI_Percentual` ($n = 16.776$), a imposição de $k=3$ 
+para padronizar os regimes entre indexadores acarreta perda de coesão geométrica ($0,3391$, em comparação a $0,7172$ em $k=2$) e menor separação entre os grupos. O _Label Switching_ foi evitado pela ordenação determinística dos centroides em ordem crescente das variáveis de risco.
 
 #figure(
   [#image("../imagens/cluster_val_elbow_silhouette.png", width: 100%)
@@ -58,17 +61,16 @@ Para evitar vazamento de informação futura (_look-ahead bias_) por suavizaçã
 
 == Modelo Ensemble <subcap_modelo_ensemble>
 
-O modelo combinado integra a classificação estática do K-Means com a probabilidade de transição temporal do HMM #cite(<kittler1998combining>)#cite(<ho1994decision>). A ponderação foi otimizada por _Grid Search_ 
-para maximizar o _Calmar Ratio_ (@fig_ensemble_sensitivity), métrica selecionada pela correlação de debêntures com o CDI e baixa dispersão diária de cotação.
+O modelo combinado integra a classificação estática do K-Means com a probabilidade filtrada do HMM #cite(<kittler1998combining>)#cite(<ho1994decision>). A ponderação foi calibrada por _Grid Search_ no _In-Sample_ sobre 11 pares complementares (% HMM / % K-Means, de 0/100 a 100/0, em passos de 10 p.p.), simulados sob a regra Vende Amarelo para maximizar o _Calmar Ratio_ (@fig_ensemble_sensitivity), métrica adotada pela indexação das debêntures ao CDI e baixa dispersão diária de preços.
 
 #figure(
   [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 98%)
     #v(2pt)
     #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
-  caption: [Análise de Sensibilidade dos pesos do Ensemble no período In-Sample.]
+  caption: [Análise de Sensibilidade das ponderações do Ensemble (% HMM / % K-Means) sob a regra Vende Amarelo no período In-Sample.]
 ) <fig_ensemble_sensitivity>
 
-A busca no período _In-Sample_ indicou 30% para o HMM e 70% para o K-Means (_Calmar Ratio_ de 1,268; taxa composta de crescimento anual, CAGR, de 5,45%; _drawdown_ máximo de $-4,30\%$). A vizinhança desse ponto mostra sensibilidade na grade (queda para 0,988 em $w_("HMM") = 0,40$), o que expõe a regra tática a risco de sobreajuste (_overfitting_) ao treino. O sinal combinado usa suavização causal por média móvel exponencial de 21 dias úteis expressa por $"Score"_t = "EMA"_(21)(0,30 times "Prob_Crise_HMM"_t + 0,70 times "Prob_Crise_KMeans"_t)$.
+A busca no período _In-Sample_ selecionou a combinação 30/70 (30% HMM e 70% K-Means), com _Calmar Ratio_ de 1,268, taxa composta de crescimento anual (CAGR) de 5,45% e _drawdown_ máximo de $-4,30\%$ (ante 0,479 em 0/100 e 1,122 em 100/0). A vizinhança desse ponto apresenta sensibilidade na grade (recuo para 0,988 em 40/60)e indica risco de sobreajuste (_overfitting_) ao treino. O escore combinado aplica média móvel exponencial causal de 21 dias úteis na escala de 0 a 100, $"Score"_t = "EMA"_(21)[100 times (0,30 times "Prob_Crise_HMM"_t + 0,70 times "Prob_Crise_KMeans"_t)]$, em que $"Prob_Crise_KMeans"_t = 1 - d_("Vermelho") / sum_k d_k$ mede a proximidade normalizada ao centroide Vermelho, com limiares em 35 (Amarelo) e 60 (Vermelho).
 
 == Protocolos de Validação Operacional <subcap_kupiec_backtest>
 

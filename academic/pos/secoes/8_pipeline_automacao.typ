@@ -4,13 +4,12 @@ Para assegurar que a coleta de dados, a estimação econométrica e as simulaç�
 
 == Definição da ferramenta de orquestração de pipeline do fluxo de trabalho <sec_ferramenta_pipeline>
 
-A automação baseia-se no pacote modular `credit_tail_analytics`, gerenciado via `Poetry`. A estrutura garante a reprodutibilidade dos resultados por meio de versões fixas de pacotes e sementes pseudoaleatórias, 
-o que viabiliza a execução local sem dependência de serviços em nuvem e permite acoplamento futuro com Airflow ou MLflow.
+A automação baseia-se no pacote modular `credit_tail_analytics`, gerenciado via `Poetry`. A estrutura permite reproduzir os resultados por meio de versões fixas de pacotes e sementes pseudoaleatórias, com execução local sem dependência de serviços em nuvem e possibilidade de acoplamento futuro a Airflow ou MLflow.
 
 == Modelo do fluxo de trabalho <sec_modelo_fluxo>
 
 O fluxo de atividades compreende etapas sequenciais integradas, desde a ingestão até a auditoria financeira (@fig_pipeline_fluxo). O processamento divide-se em três módulos sequenciais: ingestão e 
-estimação do EGARCH-t com dados da ANBIMA e do BACEN; calibração dos modelos K-Means e HMM com cômputo da pontuação do ensemble; e execução do backtest financeiro com validação por _bootstrap_ 
+estimação do EGARCH-t com dados da ANBIMA e do BACEN, a calibração dos modelos K-Means e HMM com cômputo da pontuação do ensemble, e execução do backtest financeiro com validação por _bootstrap_ 
 em blocos contíguos fixos de 20 dias úteis (10.000 iterações).
 
 #import "@preview/diagraph:0.3.2": raw-render
@@ -23,19 +22,19 @@ em blocos contíguos fixos de 20 dias úteis (10.000 iterações).
 digraph G {
     rankdir=TB;
     nodesep=0.14;
-    ranksep=0.13;
+    ranksep=0.11;
     compound=true;
     newrank=true;
     
     // Configurações globais
     node [
         fontname="Arial",
-        fontsize=7.5,
+        fontsize=7.3,
         shape=box,
         style="rounded,filled",
         color="#94a3b8",
         penwidth=0.7,
-        margin="0.06,0.04"
+        margin="0.05,0.03"
     ];
     edge [
         fontname="Arial",
@@ -61,18 +60,24 @@ digraph G {
         }
         
         features [
-            label="Engenharia de Atributos & Padronização\n• Spread equivalente, Taxa_ZScore (60d), VaR/ES 99% e ES_Lag5_Diff\n• Winsorização bilateral (1% / 99% IS) e RobustScaler",
+            label="Pré-processamento & Engenharia Inicial\n• Spread equivalente, Delta_Spread e Taxa_ZScore (60d)",
             fillcolor="#ffffff"
         ];
         
         egarch [
-            label="Módulo Econométrico AR(1)-EGARCH(1,1,1)-t\nVolatilidade condicional σ_t, resíduos z_t e cauda analítica (VaR/ES 99%)\nLimite superior de variância e limite inferior de graus de liberdade (ν ≥ 2,05)",
+            label="Módulo Econométrico AR(1)-EGARCH(1,1,1)-t\nVolatilidade condicional σ_t, resíduos z_t, VaR/ES 99% e ES_Lag5_Diff\nLimite superior de variância e limite inferior de graus de liberdade (ν ≥ 2,05)",
             fillcolor="#f1f5f9"
+        ];
+
+        norm [
+            label="Padronização das Entradas de Clusterização (IS → OOS)\n• Winsorização bilateral (1% / 99% no IS) e RobustScaler por ativo",
+            fillcolor="#ffffff"
         ];
 
         anbima -> features;
         bacen -> features;
-        features -> egarch [label=" Séries tratadas"];
+        features -> egarch [label=" Séries estacionárias"];
+        egarch -> norm [label=" Variáveis de cauda"];
     }
 
     // Bloco 2: Modelagem de Regimes e Ensemble
@@ -97,17 +102,17 @@ digraph G {
         }
         
         ensemble [
-            label="Ensemble Ponderado & Suavização Temporal\nScore = 0,30 × Prob_Crise_HMM + 0,70 × Prob_Crise_KMeans\nSuavização exponencial móvel (EMA, span=21d)",
+            label="Ensemble Ponderado & Suavização Temporal\nScore = 100 × (0,30 × Prob_Crise_HMM + 0,70 × Prob_Crise_KMeans)\nSuavização exponencial móvel (EMA, span=21d; limiares 35 / 60)",
             fillcolor="#e0e7ff"
         ];
 
-        kmeans -> ensemble [label=" Score KM"];
+        kmeans -> ensemble [label=" Prob KM"];
         hmm -> ensemble [label=" Prob HMM"];
     }
 
     // Conexão inter-clusters
-    egarch -> kmeans [label=" Treino IS / Inferência OOS"];
-    egarch -> hmm [label=" Treino IS / Inferência OOS"];
+    norm -> kmeans [label=" Treino IS / Inferência OOS"];
+    norm -> hmm [label=" Treino IS / Inferência OOS"];
 
     // Bloco 3: Backtest e Validação
     subgraph cluster_2 {

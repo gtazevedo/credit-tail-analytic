@@ -10,8 +10,8 @@ pelo menor Índice Davies-Bouldin (0,5180) e pela coerência do _Expected Shortf
 limitação econométrica central, embora Christoffersen tenha mantido 90,2% de independência.
 
 Na quarentena de 180 du, o Gaussian HMM antecipou todos os nove eventos corporativos, ante oito no K-Means. No _backtest_ ($t+1$, 50 bps), todas as regras superaram o _Buy-and-Hold_ (22,34%), 
-com destaque de retorno no HMM Vende Amarelo (35,61%; $p < 0,05$) e maior _Calmar Ratio_ no Ensemble base (1,783; $p < 0,05$), enquanto o Ensemble Vende Amarelo recuou para 25,49% por sobreajuste 
-tático. Nenhuma estratégia superou o CDI (53,32%), o que restringe o uso à mitigação relativa de perdas em mandatos de crédito privado.
+com maior retorno acumulado no HMM Vende Amarelo (35,61%; $p < 0,05$) e maior _Calmar Ratio_ no Ensemble base (1,783; $p < 0,05$), enquanto o Ensemble Vende Amarelo recuou para 25,49% por sobreajuste 
+tático. Nenhuma estratégia superou o CDI (53,32%); o uso restringe-se à mitigação relativa de perdas em mandatos de crédito privado.
 
 Como limitação operacional, o uso exclusivo de negócios do REUNE evita marcações artificiais, mas impede atualizações diárias em intervalos sem transações (90 du prévios ao Grupo Casas Bahia) 
 e exige limites numéricos ($nu >= 2,05$ e $max(20 times P_(99)(sigma_("IS")); 5,0)$) na máxima verossimilhança. Extensões futuras incluem redes recorrentes de tempo contínuo (_Continuous-Time_ RNNs) 

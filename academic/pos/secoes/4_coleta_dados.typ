@@ -7,8 +7,8 @@ ocorrem descontos relevantes nas cotações. A base empírica unifica três font
 (taxa DI, Selic e inflação IPCA) coletadas via API do Banco Central do Brasil (`python-bcb`) #cite(<freitaspythonbcb>).
 
 As séries utilizadas possuem preços unitários (PU), taxas de spread negociadas, prazos até o vencimento e volumes negociados de debêntures corporativas, confrontados com as taxas livres 
-de risco da economia em um intervalo contínuo entre janeiro de 2018 e julho de 2026, dividido em duas etapas metodológicas: a primeira corresponde ao período de treinamento (_In-Sample_, 2018 a 2022) 
-e a segunda o período de validação e teste (_Out-of-Sample_, 2023 a 2026).
+de risco da economia em um intervalo contínuo entre janeiro de 2018 e julho de 2026, dividido em duas etapas metodológicas, na qual a primeira corresponde ao período de treinamento (_In-Sample_, 2018 a 2022) 
+e a segunda ao período de validação e teste (_Out-of-Sample_, 2023 a 2026).
 
 == Dicionário de Dados
 
@@ -42,7 +42,7 @@ A base consolidada unifica registros de negociação, cadastro e macroeconômico
       [`Ticker`], [Código de negociação do ativo na CETIP/B3 (ex.: CBRDA8)], [String],
       [`Taxa_Ativo` (mín./máx.)], [Taxas anualizadas de spread média, mínima e máxima praticadas no dia], [Float],
       [`PU` (mín./máx.)], [Preços unitários médio, mínimo e máximo observados no pregão], [Float],
-      [`Faixa_Volume` / `Score_Liquidez`], [Classificação de liquidez ANBIMA (Faixas 1, 2 e 3) e escore ordinal], [String],
+      [`Faixa_Volume` / `Score_Liquidez`], [Classificação de liquidez ANBIMA (Faixas 1, 2 e 3) e escore ordinal], [String / Integer],
       [`Indexador_Grupo`], [Indexador contratual da emissão (% CDI, DI+, IPCA+, Pré)], [String],
       [`DU_Vencimento`], [Dias úteis restantes até a data de vencimento do título], [Integer],
       [`CDI_Anual`], [Taxa média diária anualizada do CDI divulgada pelo BACEN], [Float],
