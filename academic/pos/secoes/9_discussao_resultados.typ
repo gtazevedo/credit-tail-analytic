@@ -54,7 +54,7 @@ econômicos. A @tab_lead_time_consolidado compara a antecipação do sinal Verme
 #figure(
   [
     #set text(size: 7pt)
-    #set table(inset: (x: 2pt, y: 1.5pt))
+    #set table(inset: (x: 2pt, y: 1.2pt))
     #table(
       stroke: (x, y) => if y == 0 { (top: 0.8pt, bottom: if x >= 3 { 0.3pt } else { none }) } else if y == 1 { (bottom: 0.6pt) } else { (bottom: 0.25pt + luma(190)) },
       columns: (1.5fr, 0.5fr, 0.9fr, 0.7fr, 0.7fr, 0.7fr, 0.7fr, 0.7fr, 0.7fr),
@@ -100,7 +100,7 @@ operacional de 50 bps por ordem e remuneração do caixa ocioso a 100% do CDI di
 total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a alocação inicial).
 
 #figure(
-  [#image("../imagens/backtest_pnl_portfolio.png", width: 96%)
+  [#image("../imagens/backtest_pnl_portfolio.png", width: 88%)
     #v(2pt)
     #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Curva de Retorno Acumulado das Estratégias no Backtest Out-of-Sample.]
@@ -109,7 +109,7 @@ total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a 
 #figure(
   [
     #set text(size: 7.2pt)
-    #set table(inset: 2pt)
+    #set table(inset: (x: 2pt, y: 1.5pt))
     #table(
       stroke: (x, y) => if y == 0 { (top: 0.8pt, bottom: 0.6pt) } else { (bottom: 0.25pt + luma(190)) },
       columns: (1.72fr, 0.80fr, 0.65fr, 0.80fr, 0.90fr, 0.78fr, 0.90fr),
@@ -132,16 +132,17 @@ total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a 
 
 Todas as estratégias superaram o retorno líquido do _Buy-and-Hold_ (22,34%, Calmar de 1,246 e _turnover_ de 4,43% a.a., oriundo apenas de 230 vencimentos em 109 datas, sem vendas). Nos modelos táticos, o Ensemble (Vende Vermelho, 30/70) 
 registrou o menor _turnover_ (21,54% a.a., 179 vendas, custo estimado de 0,22% a.a.), maior Calmar (1,783), menor _drawdown_ ($-4,27\%$) e retorno de 29,10%, diluído em 117 títulos por reaplicação. Incluir o sinal Amarelo elevou as vendas 
-a 588 e o giro a 80,53% a.a. (custo de cerca de 0,81% a.a.) e reduziu o retorno a 25,49% (Calmar 1,456), efeito compatível com sobreajuste _In-Sample_. O HMM (Vende Amarelo) obteve 35,61% (CAGR de 9,14%, Calmar de 1,718), mas com giro de 79,64% a.a. 
-(330 vendas) e volatilidade de 9,07% por concentrar compras em 13 títulos por data. O K-Means Vende Amarelo seguiu comportamento próximo (30,17%, 82,32% a.a., 344 vendas e volatilidade de 8,16%), enquanto K-Means Vende Vermelho (29,74%, 32,89% a.a., 219 vendas) e HMM Vende Vermelho 
-(30,67%, 64,15% a.a., 311 vendas) ficaram em faixa intermediária. Nenhuma regra superou o CDI acumulado (53,32%), pois custos de 50 bps e deságios setoriais limitaram o carrego. O ganho concentra-se então na proteção relativa ao _Buy-and-Hold_ em mandatos de crédito privado.
+a 588 e o giro a 80,53% a.a. (custo de cerca de 0,81% a.a.) e reduziu o retorno a 25,49% (Calmar 1,456). Assim, a regra Vende Amarelo calibrada no treino perdeu eficácia fora da amostra pelo giro elevado, embora os pesos 30/70 tenham mantido bom desempenho sob Vende Vermelho. 
+O HMM (Vende Amarelo) obteve 35,61% (CAGR de 9,14%, Calmar de 1,718), mas com giro de 79,64% a.a. (330 vendas) e volatilidade de 9,07% por concentrar compras em 13 títulos por data. O K-Means Vende Amarelo seguiu comportamento próximo (30,17%, 82,32% a.a., 344 vendas e 
+volatilidade de 8,16%), enquanto K-Means Vende Vermelho (29,74%, 32,89% a.a., 219 vendas) e HMM Vende Vermelho (30,67%, 64,15% a.a., 311 vendas) ficaram em faixa intermediária. Nenhuma regra superou o CDI acumulado (53,32%), pois custos de 50 bps e deságios setoriais 
+limitaram o carrego. O ganho concentra-se então na proteção relativa ao _Buy-and-Hold_ em mandatos de crédito privado.
 
 == Validação por Block Bootstrap
 
 Para testar $H_0: Delta R <= 0$ frente ao _Buy-and-Hold_, aplicou-se _bootstrap_ em blocos fixos #cite(<kunsch1989jackknife>) de 20 dias úteis, com 10.000 iterações para preservar a autocorrelação de curto prazo (@fig_bootstrap).
 
 #figure(
-  [#image("../imagens/bootstrap_significance.png", width: 70%)
+  [#image("../imagens/bootstrap_significance.png", width: 65%)
     #v(2pt)
     #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Distribuição do Retorno Excedente das Estratégias via Block Bootstrap (Blocos Fixos de 20 Dias Úteis).]

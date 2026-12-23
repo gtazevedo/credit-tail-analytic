@@ -66,15 +66,17 @@ Com base na combinação linear de classificadores #cite(<kittler1998combining>)
 (% HMM / % K-Means, de 0/100 a 100/0, em passos de 10 p.p.), simulados sob a regra Vende Amarelo para maximizar o _Calmar Ratio_ (@fig_ensemble_sensitivity), métrica adotada pela indexação das debêntures ao CDI e baixa dispersão diária de preços.
 
 #figure(
-  [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 98%)
+  [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 88%)
     #v(2pt)
     #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Análise de Sensibilidade das ponderações do Ensemble (% HMM / % K-Means) sob a regra Vende Amarelo no período In-Sample.]
 ) <fig_ensemble_sensitivity>
 
 A busca no período _In-Sample_ selecionou a combinação 30/70 (30% HMM e 70% K-Means), com _Calmar Ratio_ de 1,268, taxa composta de crescimento anual (CAGR) de 5,45% e _drawdown_ máximo de $-4,30\%$ (ante 0,479 em 0/100 e 1,122 em 100/0). 
-Contudo, o _Calmar Ratio_ cai para 1,048 em 20/80 e para 0,988 em 40/60. Essa variação mostra que os pesos são sensíveis à janela de treino e sujeitos a sobreajuste (_overfitting_). O escore combinado aplica média móvel exponencial causal de 21 dias úteis na escala de 0 a 100, 
-$"Score"_t = "EMA"_(21)[100 times (0,30 times "Prob_Crise_HMM"_t + 0,70 times "Prob_Crise_KMeans"_t)]$, em que $"Prob_Crise_KMeans"_t = 1 - d_("Vermelho") / sum_k d_k$ mede a proximidade normalizada ao centroide Vermelho, com limiares em 35 (Amarelo) e 60 (Vermelho).
+Contudo, o _Calmar Ratio_ cai para 1,048 em 20/80 e para 0,988 em 40/60. Essa variação indica sensibilidade local à janela de treino e risco de sobreajuste (_overfitting_), pois o máximo em 30/70 ocorre em um pico estreito e não em um platô estável. Como a métrica 
+divide o retorno pelo _drawdown_ máximo, pequenas mudanças na ordem de saída ou recompra de poucos títulos em eventos de cauda alteram o denominador de forma descontínua. Isso explica a mudança de $-8,62\%$ (0/100) para $-4,30\%$ (30/70) e a volta para $-4,81\%$ (40/60). 
+O escore combinado aplica média móvel exponencial causal de 21 dias úteis na escala de 0 a 100, $"Score"_t = "EMA"_(21)[100 times (0,30 times "Prob_Crise_HMM"_t + 0,70 times "Prob_Crise_KMeans"_t)]$, em que $"Prob_Crise_KMeans"_t = 1 - d_("Vermelho") / sum_k d_k$ mede a 
+proximidade normalizada ao centroide Vermelho, com limiares em 35 (Amarelo) e 60 (Vermelho).
 
 == Protocolos de Validação Operacional <subcap_kupiec_backtest>
 
