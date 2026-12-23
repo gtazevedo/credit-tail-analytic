@@ -38,12 +38,12 @@ de carteira para evitar viés de sobrevivência e _look-ahead bias_. A @tab_vali
   caption: [Validação de Cauda: Não-Rejeição de Kupiec e Christoffersen no Out-of-Sample (2023–2026).]
 ) <tab_validacao_cauda>
 
-No teste de cobertura incondicional de Kupiec fora da amostra, 44,6% das 663 séries não rejeitaram $H_0$ (56,7% em IPCA, 52,5% em CDI Percentual e 26,5% em CDI Spread). Essa subestimação de violações 
-extremas constitui a principal limitação econométrica do AR(1)-EGARCH(1,1,1)-t com parâmetros fixados no treino (2018–2022) diante dos eventos de 2023–2026 (Lojas Americanas, Light S.A. e Grupo Pão de Açúcar); 
-a taxa foi mais baixa em CDI Spread devido à menor dispersão basal diante de saltos discretos. 
+No teste de cobertura incondicional de Kupiec fora da amostra, 44,6% das 663 séries não rejeitaram $H_0$ (56,7% em IPCA, 52,5% em CDI Percentual e 26,5% em CDI Spread). Essa subestimação de violações extremas 
+é a principal limitação do AR(1)-EGARCH(1,1,1)-t com parâmetros fixos do treino (2018–2022) quando ocorrem crises como Lojas Americanas, Light S.A. e Grupo Pão de Açúcar (2023–2026). Em CDI Spread, a taxa caiu 
+para 26,5% porque os spreads desse grupo oscilam pouco em períodos normais e registram saltos repentinos em crises. 
 Na cobertura condicional conjunta a 5%, a não rejeição alcançou 55,2% (69,6% em IPCA e 57,5% em CDI Percentual), enquanto o teste de independência de Christoffersen registrou 90,2% de não rejeição 
-(100,0% em CDI Percentual, 91,5% em IPCA e 87,2% em CDI Spread), resultado compatível com a ausência de agrupamento de violações. Sob a distribuição t-Student, o `Expected_Shortfall_99` deriva do mesmo quantil do `VaR_99`; 
-assim, preserva a independência temporal das violações, mas herda a mesma subestimação de nível observada em Kupiec.
+(100,0% em CDI Percentual, 91,5% em IPCA e 87,2% em CDI Spread), resultado compatível com a ausência de agrupamento de violações. Como o `Expected_Shortfall_99` sob a distribuição t-Student deriva 
+do mesmo quantil do `VaR_99`, ele preserva a independência temporal das violações, mas reproduz a mesma subestimação de nível observada em Kupiec.
 
 == Agilidade de Detecção e Antecipação de Choques (Lead Time)
 
@@ -80,16 +80,17 @@ econômicos. A @tab_lead_time_consolidado compara a antecipação do sinal Verme
       table.hline(stroke: 0.8pt)
     )
     #v(2pt)
-    #align(left, text(size: 10pt)[Nota: Valores em dias úteis (du) para sinal Vermelho. Alerta Contínuo mede o último alerta ininterrupto até o evento; Quarentena 180 du considera o primeiro alerta nos 180 du prévios que mantém a posição encerrada. RJ/RE = Rec. Jud./Extrajud.; RP = Reperf.; WV = Waiver; AN = Antecipado; AT = Atraso; F = Sem antecipação. \ Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 10pt)[Nota: Valores em dias úteis (du) para sinal Vermelho. Alerta Contínuo mede o último alerta ininterrupto até o evento, enquanto Quarentena 180 du considera o primeiro alerta nos 180 du prévios que mantém a posição encerrada. RJ/RE = Rec. Jud./Extrajud.; RP = Reperf.; WV = Waiver; AN = Antecipado; AT = Atraso; F = Sem antecipação. \ Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Resumo Comparativo de Lead Time em Eventos Corporativos (Dias Úteis).]
 ) <tab_lead_time_consolidado>
 
-Os resultados da @tab_lead_time_consolidado evidenciam o impacto da quarentena de 180 dias úteis (180 du) na redução de falsos atrasos em aberturas graduais de spread. No sinal Vermelho com quarentena, 
+A @tab_lead_time_consolidado mostra o efeito da quarentena de 180 dias úteis (180 du) em aberturas graduais de spread, quando o ativo sai do regime Vermelho antes do evento sem ser recomprado. No sinal Vermelho com quarentena, 
 o Gaussian HMM antecipou todos os nove episódios (100%), incluindo Unigel (180 du), Pão de Açúcar (180 du), Casas Bahia (173 du), CVC Corp (107 du), Multilaser (106 du), Dasa (105 du) e Light S.A. 
 (92 du). No evento das Lojas Americanas (560,5%), o HMM antecipou em 5 du e o K-Means em 2 du, enquanto o Ensemble atrasou 7 du (com antecipação de 5 du apenas sob o sinal Amarelo). O K-Means antecipou 
 oito dos nove casos na quarentena e não antecipou apenas o Grupo Casas Bahia (56,1%), cuja ausência de negócios nos 90 du prévios impediu o sinal Vermelho no K-Means e no Ensemble (embora o K-Means Amarelo tenha 
-alertado com 144 du), enquanto a persistência da matriz de transição manteve o alerta ativo no HMM (173 du na quarentena e 106 du no alerta contínuo). Antecipações extensas no alerta contínuo (como 793 du no Pão de Açúcar e 255 du na Unigel) ou próximas à abertura do _Out-of-Sample_ refletem a permanência prolongada do HMM em estado de risco. Por isso, os sinais são avaliados em conjunto com a quarentena de 180 du e o retorno líquido no _backtest_.
+alertado com 144 du), enquanto a persistência da matriz de transição manteve o alerta ativo no HMM (173 du na quarentena e 106 du no alerta contínuo). Antecipações muito longas no alerta contínuo (793 du no Pão de Açúcar e 255 du na Unigel) 
+ou próximas ao início do _Out-of-Sample_ ocorrem porque o HMM permanece por longos períodos em estado de risco. Por isso, os sinais são avaliados em conjunto com a quarentena de 180 du e o retorno líquido no _backtest_.
 
 == Relação entre Acurácia Preditiva e Rentabilidade no Backtest Financeiro
 
@@ -99,7 +100,7 @@ operacional de 50 bps por ordem e remuneração do caixa ocioso a 100% do CDI di
 total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a alocação inicial).
 
 #figure(
-  [#image("../imagens/backtest_pnl_portfolio.png", width: 98%)
+  [#image("../imagens/backtest_pnl_portfolio.png", width: 96%)
     #v(2pt)
     #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Curva de Retorno Acumulado das Estratégias no Backtest Out-of-Sample.]
@@ -124,29 +125,29 @@ total nominal líquido e o _turnover_ financeiro anualizado (_one-way_, após a 
       table.hline(stroke: 0.8pt)
     )
     #v(2pt)
-    #align(left, text(size: 10pt)[Nota: Retornos nominais líquidos de custo (50 bps por ordem), execução em $t+1$ e caixa a 100% do CDI (53,32%; 12,27% a.a.). Turnover anualizado (_one-way_): fração média do patrimônio girada ao ano após a alocação inicial (a 50 bps por ponta, 100% de giro equivale a cerca de 1,00% a.a. em custos). \ Fonte: Elaborado pelo autor (2026).])
+    #align(left, text(size: 10pt)[Nota: Retornos nominais líquidos de custo (50 bps por operação), execução em $t+1$ e caixa a 100% do CDI (53,32%, ou 12,27% a.a.). Turnover (_one-way_): fração média do patrimônio trocada ao ano após a alocação inicial (0,50% na venda e 0,50% na recompra somam 1,00% por troca, logo 21,54% a.a. equivale a cerca de 0,22% a.a. em custos). \ Fonte: Elaborado pelo autor (2026).])
   ],
   caption: [Métricas de Risco-Retorno do Backtest Financeiro.]
 ) <tab_metricas_backtest>
 
 Todas as estratégias superaram o retorno líquido do _Buy-and-Hold_ (22,34%, Calmar de 1,246 e _turnover_ de 4,43% a.a., oriundo apenas de 230 vencimentos em 109 datas, sem vendas). Nos modelos táticos, o Ensemble (Vende Vermelho, 30/70) 
 registrou o menor _turnover_ (21,54% a.a., 179 vendas, custo estimado de 0,22% a.a.), maior Calmar (1,783), menor _drawdown_ ($-4,27\%$) e retorno de 29,10%, diluído em 117 títulos por reaplicação. Incluir o sinal Amarelo elevou as vendas 
-a 588 e o giro a 80,53% a.a. (custo de cerca de 0,81% a.a.) e reduziu o retorno a 25,49% (Calmar 1,456), padrão compatível com sobreajuste _In-Sample_. O HMM (Vende Amarelo) obteve 35,61% (CAGR de 9,14%, Calmar de 1,718), mas com giro de 79,64% a.a. 
-(330 vendas) e volatilidade de 9,07% por concentrar compras em 13 títulos por data; o K-Means Vende Amarelo seguiu padrão similar (30,17%, 82,32% a.a., 344 vendas, volatilidade de 8,16%), enquanto K-Means (29,74%, 32,89% a.a., 219 vendas) e HMM base 
-(30,67%, 64,15% a.a., 311 vendas) ficaram em faixa intermediária. Nenhuma regra superou o CDI acumulado (53,32%), pois custos de 50 bps e deságios setoriais limitaram o carrego; o ganho concentra-se na proteção relativa ao _Buy-and-Hold_ em mandatos de crédito privado.
+a 588 e o giro a 80,53% a.a. (custo de cerca de 0,81% a.a.) e reduziu o retorno a 25,49% (Calmar 1,456), efeito compatível com sobreajuste _In-Sample_. O HMM (Vende Amarelo) obteve 35,61% (CAGR de 9,14%, Calmar de 1,718), mas com giro de 79,64% a.a. 
+(330 vendas) e volatilidade de 9,07% por concentrar compras em 13 títulos por data. O K-Means Vende Amarelo seguiu comportamento próximo (30,17%, 82,32% a.a., 344 vendas e volatilidade de 8,16%), enquanto K-Means Vende Vermelho (29,74%, 32,89% a.a., 219 vendas) e HMM Vende Vermelho 
+(30,67%, 64,15% a.a., 311 vendas) ficaram em faixa intermediária. Nenhuma regra superou o CDI acumulado (53,32%), pois custos de 50 bps e deságios setoriais limitaram o carrego. O ganho concentra-se então na proteção relativa ao _Buy-and-Hold_ em mandatos de crédito privado.
 
 == Validação por Block Bootstrap
 
-Para testar $H_0: Delta R <= 0$ frente ao _Buy-and-Hold_, aplicou-se _bootstrap_ em blocos fixos de 20 dias úteis #cite(<kunsch1989jackknife>), com 10.000 iterações para preservar a autocorrelação de curto prazo (@fig_bootstrap).
+Para testar $H_0: Delta R <= 0$ frente ao _Buy-and-Hold_, aplicou-se _bootstrap_ em blocos fixos #cite(<kunsch1989jackknife>) de 20 dias úteis, com 10.000 iterações para preservar a autocorrelação de curto prazo (@fig_bootstrap).
 
 #figure(
-  [#image("../imagens/bootstrap_significance.png", width: 78%)
+  [#image("../imagens/bootstrap_significance.png", width: 70%)
     #v(2pt)
     #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Distribuição do Retorno Excedente das Estratégias via Block Bootstrap (Blocos Fixos de 20 Dias Úteis).]
 ) <fig_bootstrap>
 
 Duas estratégias rejeitaram $H_0$ no teste unilateral ($alpha = 5\%$): o Ensemble (Vende Vermelho) obteve $+1,55\%$ a.a. ($p = 0,0310$, IC bilateral de 95% $[-0,08\%; +3,22\%]$) e o HMM (Vende Amarelo) 
-alcançou $+3,31\%$ a.a. ($p = 0,0475$, IC $[-0,62\%; +7,44\%]$); os limites inferiores bilaterais negativos decorrem da diferença entre o teste unilateral e os quantis centrais de 2,5% e 97,5%. 
-K-Means ($p = 0,0523$) e HMM base ($p = 0,0549$) permaneceram próximos do limiar de 5%, enquanto K-Means Vende Amarelo ($p = 0,1242$) e Ensemble Vende Amarelo ($p = 0,2200$) não rejeitaram $H_0$ 
+alcançou $+3,31\%$ a.a. ($p = 0,0475$, IC $[-0,62\%; +7,44\%]$). Os limites inferiores bilaterais ficam abaixo de zero porque o teste é unilateral, ao contrário dos quantis centrais de 2,5% e 97,5%. 
+K-Means Vende Vermelho ($p = 0,0523$) e HMM Vende Vermelho ($p = 0,0549$) permaneceram próximos do limiar de 5%, enquanto K-Means Vende Amarelo ($p = 0,1242$) e Ensemble Vende Amarelo ($p = 0,2200$) não rejeitaram $H_0$ 
 em razão do _turnover_ elevado (82,32% e 80,53% a.a.) e da maior incidência do custo de 50 bps.

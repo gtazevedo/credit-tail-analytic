@@ -1,7 +1,8 @@
 = Processamento/Tratamento de Dados <sec_processamento>
 
-O tratamento dos dados de negociação mitiga distorções de baixa liquidez e multiplicidade de indexadores contratuais. A base foi dividida em dois intervalos 
-complementares, sendo o primeiro, _In-Sample_ (02/01/2018 a 30/12/2022), utilizado para calibração econométrica e inferência de regimes, e o segundo _Out-of-Sample_ (02/01/2023 a 10/07/2026), para validação preditiva e simulação tática.
+O tratamento dos dados reduz distorções causadas pela baixa liquidez e padroniza os diferentes indexadores contratuais. A base foi dividida em dois intervalos 
+complementares, sendo o primeiro, _In-Sample_ (02/01/2018 a 30/12/2022), utilizado para calibração econométrica e inferência de regimes, e o segundo _Out-of-Sample_ 
+(02/01/2023 a 10/07/2026), para validação preditiva e simulação tática.
 
 == Divisão Temporal e Filtro de Iliquidez
 
