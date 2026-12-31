@@ -7,7 +7,7 @@ ocorrem descontos relevantes nas cotações. A base empírica unifica três font
 (taxa DI, Selic e inflação IPCA) coletadas via API do Banco Central do Brasil (`python-bcb`) #cite(<freitaspythonbcb>).
 
 As séries utilizadas possuem preços unitários (PU), taxas de spread negociadas, prazos até o vencimento e volumes negociados de debêntures corporativas, confrontados com as taxas livres 
-de risco da economia em um intervalo contínuo entre janeiro de 2018 e julho de 2026, dividido em duas etapas metodológicas, na qual a primeira corresponde ao período de treinamento (_In-Sample_, 2018 a 2022) 
+de risco da economia em um intervalo contínuo entre janeiro de 2018 e julho de 2026, dividido em duas etapas metodológicas, nas quais a primeira corresponde ao período de treinamento (_In-Sample_, 2018 a 2022) 
 e a segunda ao período de validação e teste (_Out-of-Sample_, 2023 a 2026).
 
 == Dicionário de Dados

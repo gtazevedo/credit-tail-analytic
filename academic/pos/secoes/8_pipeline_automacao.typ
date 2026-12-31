@@ -148,8 +148,10 @@ digraph G {
 
 == Códigos/telas <sec_codigos_telas>
 
-A estrutura é modularizada em `data/` (coleta e cadastro), `models/` (volatilidade e regimes), `analysis/` (backtest e bootstrap) e `visualization/` (relatórios diagnósticos). 
-Toda a implementação se encontra em código aberto no endereço #link("https://github.com/gtazevedo/credit-tail-analytic")[https://github.com/gtazevedo/credit-tail-analytic].
+#block(breakable: false)[
+  A estrutura é modularizada em `data/` (coleta e cadastro), `models/` (volatilidade e regimes), `analysis/` (backtest e bootstrap) e `visualization/` (relatórios diagnósticos). 
+  Toda a implementação se encontra em código aberto no endereço #link("https://github.com/gtazevedo/credit-tail-analytic")[https://github.com/gtazevedo/credit-tail-analytic].
+]
 
 #block(breakable: false)[
   A classe `CreditRiskEngine` (`risk_pipeline.py`) orquestra as etapas de modelagem e consolidação:

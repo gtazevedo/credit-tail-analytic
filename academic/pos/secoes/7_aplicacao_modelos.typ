@@ -66,7 +66,7 @@ Com base na combinação linear de classificadores #cite(<kittler1998combining>)
 (% HMM / % K-Means, de 0/100 a 100/0, em passos de 10 p.p.), simulados sob a regra Vende Amarelo para maximizar o _Calmar Ratio_ (@fig_ensemble_sensitivity), métrica adotada pela indexação das debêntures ao CDI e baixa dispersão diária de preços.
 
 #figure(
-  [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 88%)
+  [#image("../imagens/sensitivity_ensemble_amarelo.png", width: 85%)
     #v(2pt)
     #text(size: 10pt)[Fonte: Elaborado pelo autor (2026).]],
   caption: [Análise de Sensibilidade das ponderações do Ensemble (% HMM / % K-Means) sob a regra Vende Amarelo no período In-Sample.]
