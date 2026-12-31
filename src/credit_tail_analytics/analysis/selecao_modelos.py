@@ -232,11 +232,11 @@ def run_validador_econometrico(
     historico_path:       Optional[str] = None,
     cadastro_path:        Optional[str] = None,
     split_date:           str  = '2023-01-01',
-    n_ativos:             int  = 30,
-    filter_low_liquidity: bool = False,
+    n_ativos:             Optional[int] = None,
+    filter_low_liquidity: bool = True,
 ) -> tuple:
     """
-    Executa o torneio GARCH nos N ativos mais líquidos do período de teste.
+    Executa o torneio GARCH nos ativos válidos do período In-Sample (< split_date).
 
     Parâmetros
     ----------
@@ -246,11 +246,11 @@ def run_validador_econometrico(
         Caminho para o CSV de cadastro. Usa path padrão se None.
     split_date : str
         Data de corte; usa apenas dados < split_date para o torneio.
-    n_ativos : int
-        Número de ativos mais líquidos a avaliar.
+    n_ativos : int, optional
+        Limite máximo de ativos (por número de pregões). Se None, avalia todos os ativos elegíveis.
     filter_low_liquidity : bool, default True
-        Quando True, exclui ativos ou dias com volume "Até 1MM" (Faixa 3 ANBIMA)
-        antes de calcular o Delta_Spread para o torneio.
+        Quando True, aplica banimento transversal idêntico ao DataPreprocessor:
+        remove RDVT11 e exclui ativos com >= 95% dos pregões In-Sample na Faixa 3 ('Até 1MM').
 
     Retorna
     -------
@@ -306,28 +306,33 @@ def run_validador_econometrico(
         else:
             return taxa.diff().dropna()
 
-    # Filtra período de teste e aplica filtro de liquidez
-    df_teste = df[df['Data'] < split_date].copy()
-    if filter_low_liquidity and 'Faixa_Volume_ANBIMA' in df_teste.columns:
-        n_antes = len(df_teste)
-        df_teste = df_teste[df_teste['Faixa_Volume_ANBIMA'] != 'Até 1MM'].copy()
-        logger.info(
-            f"Filtro de liquidez (torneio GARCH): {n_antes - len(df_teste)} "
-            "observações 'Até 1MM' removidas."
-        )
+    # Filtra período In-Sample e aplica banimento transversal de iliquidez idêntico ao DataPreprocessor
+    df_teste = df[(df['Data'] < split_date) & (df['Ticker'] != 'RDVT11')].copy()
+    if filter_low_liquidity and 'Faixa_Volume_ANBIMA' in df_teste.columns and not df_teste.empty:
+        mask_baixa = df_teste['Faixa_Volume_ANBIMA'] == 'Até 1MM'
+        taxa_iliquidez = mask_baixa.groupby(df_teste['Ticker']).mean()
+        tickers_banidos = taxa_iliquidez[taxa_iliquidez >= 0.95].index.tolist()
+        if tickers_banidos:
+            df_teste = df_teste[~df_teste['Ticker'].isin(tickers_banidos)].copy()
+            logger.info(
+                f"Filtro de liquidez (torneio GARCH): {len(tickers_banidos)} ativos banidos "
+                "(>= 95% dos pregões In-Sample na Faixa 3 'Até 1MM')."
+            )
 
     if df_teste.empty:
-        logger.error(f"Sem dados após {split_date}.")
+        logger.error(f"Sem dados antes de {split_date}.")
         return pd.DataFrame(), {}
 
-    top_tickers = df_teste['Ticker'].value_counts().head(n_ativos).index.tolist()
-    logger.info(f"Top {n_ativos} ativos selecionados para o torneio.")
+    counts_ativos = df_teste['Ticker'].value_counts()
+    top_tickers = counts_ativos.head(n_ativos).index.tolist() if n_ativos is not None else counts_ativos.index.tolist()
+    n_total_sel = len(top_tickers)
+    logger.info(f"{n_total_sel} ativos selecionados para o torneio GARCH.")
 
     validador      = ValidadorEconometrico()
     todos_resultados = []
 
     for i, ticker in enumerate(top_tickers, 1):
-        logger.info(f"  {i}/{n_ativos}: {ticker}")
+        logger.info(f"  {i}/{n_total_sel}: {ticker}")
         df_ativo   = df_teste[df_teste['Ticker'] == ticker].sort_values('Data')
         indexador  = indexador_map.get(ticker, 'PRE')
         delta_spread = get_spread_normalizado(df_ativo, indexador)
@@ -365,53 +370,79 @@ def run_validador_econometrico(
         Total_Convergencias=('Rank_AIC', 'count'),
     ).reset_index()
 
-    df_agg['Win_Rate_AIC_%'] = (df_agg['Vitorias_AIC'] / len(top_tickers)) * 100
-    #df_plot = df_agg.sort_values('Rank_Medio_AIC').set_index('Nome do Modelo')
+    n_avaliados = int(df_validos['Ticker'].nunique())
+    df_agg['Win_Rate_AIC_%'] = (df_agg['Vitorias_AIC'] / max(n_avaliados, 1)) * 100
     df_plot = df_agg.sort_values('Win_Rate_AIC_%', ascending=False).set_index('Nome do Modelo')
 
+    csv_out = dados_dir() / f'torneio_garch_n{n_avaliados}.csv'
+    df_plot.to_csv(csv_out)
+    logger.info(f"Tabela do torneio salva em: {csv_out}")
+
     logger.info(
-        f"Torneio concluído. Top 5 modelos:\n"
+        f"Torneio concluído ({n_avaliados} ativos). Top 5 modelos:\n"
         f"{df_plot[['Rank_Medio_AIC', 'Win_Rate_AIC_%', 'Total_Convergencias']].head().to_string()}"
     )
 
     # Extrai spec do campeão
     garch_spec = recommend_garch_spec(df_agg.rename(columns={'Nome do Modelo': 'Nome do Modelo'}))
 
-    # Gráfico comparativo
-    fig, ax = plt.subplots(figsize=(14, 7))
-    x     = range(len(df_plot))
-    width = 0.35
-
-    ax.bar([p - width / 2 for p in x], df_plot['Rank_Medio_AIC'],
-           width, label='Rank Médio AIC', color='#4a90d9')
-    ax.bar([p + width / 2 for p in x], df_plot['Rank_Medio_BIC'],
-           width, label='Rank Médio BIC', color='#e07b54')
-
-    for i, v in enumerate(df_plot['Win_Rate_AIC_%']):
-        ax.text(
-            i - width / 2, df_plot['Rank_Medio_AIC'].iloc[i] + 0.1,
-            f"{v:.1f}%\nWins",
-            ha='center', va='bottom', fontsize=8, fontweight='bold', color='#1a3a5c'
-        )
-
-    ax.set_ylabel('Posição Média no Ranking (1 = Melhor)')
-    ax.set_title(
-        f'Torneio GARCH: Ranking Médio dos Modelos ({n_ativos} Ativos)\n'
-        f'Período de Teste (< {split_date})'
-        + (' — Faixa 3 ANBIMA Excluída' if filter_low_liquidity else '')
-    )
-    ax.set_xticks(x)
-    ax.set_xticklabels(df_plot.index, rotation=45, ha='right')
-    ax.legend()
-    ax.grid(axis='y', linestyle='--', alpha=0.7)
-    plt.tight_layout()
-
-    grafico_path = str(graficos_dir() / f'comparacao_modelos_ranking_n{n_ativos}_{filter_low_liquidity}.png')
-    plt.savefig(grafico_path, dpi=150)
-    plt.close()
-    logger.info(f"Gráfico salvo em: {grafico_path}")
+    plot_torneio_garch(df_plot, n_avaliados=n_avaliados, filter_low_liquidity=filter_low_liquidity)
 
     return df_agg, garch_spec
+
+
+def plot_torneio_garch(
+    df_agg: pd.DataFrame,
+    n_avaliados: int,
+    filter_low_liquidity: bool = True,
+    top_n: int = 10,
+) -> str:
+    """Gera e salva o gráfico comparativo do torneio GARCH em escala nativa A4."""
+    plt.rcParams['font.sans-serif'] = ['Arial', 'DejaVu Sans']
+    df_plot = df_agg.copy()
+    if 'Nome do Modelo' in df_plot.columns:
+        df_plot = df_plot.set_index('Nome do Modelo')
+    if 'Win_Rate_AIC_%' in df_plot.columns:
+        df_plot = df_plot.sort_values('Win_Rate_AIC_%', ascending=False)
+    if top_n is not None and top_n > 0:
+        df_plot = df_plot.head(top_n)
+
+    fig, ax = plt.subplots(figsize=(6.8, 3.5))
+    x = range(len(df_plot))
+    width = 0.36
+
+    ax.bar([p - width / 2 for p in x], df_plot['Rank_Medio_AIC'],
+           width, label='Posição Média (AIC)', color='#4a90d9')
+    ax.bar([p + width / 2 for p in x], df_plot['Rank_Medio_BIC'],
+           width, label='Posição Média (BIC)', color='#e07b54')
+    ax.plot([], [], ' ', label='Valores sobre as barras: taxa de seleção ótima (AIC)')
+
+    for i, v in enumerate(df_plot['Win_Rate_AIC_%']):
+        y_top = max(df_plot['Rank_Medio_AIC'].iloc[i], df_plot['Rank_Medio_BIC'].iloc[i])
+        v_fmt = f"{v:.1f}".replace('.', ',')
+        ax.text(
+            i, y_top + 0.45,
+            f"{v_fmt}%",
+            ha='center', va='bottom', fontsize=8.5, fontweight='bold', color='#1a3a5c'
+        )
+
+    ax.set_ylim(0, max(df_plot['Rank_Medio_AIC'].max(), df_plot['Rank_Medio_BIC'].max()) + 4.2)
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}".replace('.', ',')))
+    ax.set_ylabel('Posição Média (1 = Melhor)', fontsize=9.5)
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(df_plot.index, rotation=32, ha='right', fontsize=8.5)
+    ax.tick_params(axis='y', labelsize=8.5)
+    ax.legend(fontsize=8.2, loc='upper left', framealpha=0.95)
+    ax.grid(axis='y', linestyle='--', alpha=0.6)
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    plt.tight_layout()
+
+    grafico_path = str(graficos_dir() / f'comparacao_modelos_ranking_n{n_avaliados}_{filter_low_liquidity}.png')
+    plt.savefig(grafico_path, dpi=300, bbox_inches='tight')
+    plt.close()
+    logger.info(f"Gráfico salvo em: {grafico_path}")
+    return grafico_path
 
 
 if __name__ == '__main__':

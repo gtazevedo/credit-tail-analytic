@@ -12,7 +12,8 @@ from credit_tail_analytics.analysis.backtest_financeiro import BacktestFinanceir
 print('Carregando resultado_frequentist_engine.csv...')
 df = pd.read_csv(r'd:\projects\credit-tail-analytic\dados\resultado_frequentist_engine.csv')
 df['Data'] = pd.to_datetime(df['Data'])
-print(f'Shape: {df.shape}')
+df = df[df['Data'] >= '2023-01-01'].copy()
+print(f'Shape Out-of-Sample: {df.shape}')
 
 print('Iniciando BacktestFinanceiro...')
 bt = BacktestFinanceiro(df)

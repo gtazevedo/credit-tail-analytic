@@ -6,6 +6,7 @@ import sys, warnings
 warnings.filterwarnings('ignore')
 sys.path.insert(0, r'd:\projects\credit-tail-analytic\src')
 
+import numpy as np
 import pandas as pd
 from sklearn.preprocessing import RobustScaler
 from credit_tail_analytics.analysis.clustering_validation import plot_elbow_silhouette
@@ -14,7 +15,7 @@ df = pd.read_csv(r'd:\projects\credit-tail-analytic\dados\resultado_frequentist_
 df['Data'] = pd.to_datetime(df['Data'])
 # Modificação Option 2: Validação APENAS no In-Sample para evitar Data Snooping
 df = df[df['Data'] < '2023-01-01']
-features = ['Taxa_ZScore', 'Volatilidade_EGARCH', 'Expected_Shortfall_99']
+features = ['Taxa_ZScore', 'Expected_Shortfall_99', 'ES_Lag5_Diff']
 
 all_results = {}
 for idx in ['IPCA', 'CDI_Spread', 'CDI_Percentual']:
@@ -22,8 +23,12 @@ for idx in ['IPCA', 'CDI_Spread', 'CDI_Percentual']:
     print(f'[{idx}] amostras: {len(df_idx)}')
     if len(df_idx) < 100:
         continue
+    X_raw = df_idx.values
+    lo = np.percentile(X_raw, 1.0, axis=0)
+    hi = np.percentile(X_raw, 99.0, axis=0)
+    X_w = np.clip(X_raw, lo, hi)
     scaler = RobustScaler()
-    X = scaler.fit_transform(df_idx.values)
+    X = np.clip(scaler.fit_transform(X_w), -10.0, 10.0)
     df_val = plot_elbow_silhouette(
         X,
         k_range=range(2, 8),

@@ -228,3 +228,4 @@ dados/
 dados/**
 /graficos
 /notebooks
+.agents/

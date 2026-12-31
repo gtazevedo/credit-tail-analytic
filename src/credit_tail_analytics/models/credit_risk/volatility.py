@@ -10,8 +10,9 @@ from tqdm import tqdm
 logger = logging.getLogger(__name__)
 
 class VolatilityEstimator:
-    def __init__(self, save_egarch: bool = False):
+    def __init__(self, save_egarch: bool = False, use_cache: bool = False):
         self.save_egarch = save_egarch
+        self.use_cache = use_cache
         self._volatility_built: bool = False
 
     def _egarch_var(
@@ -45,7 +46,7 @@ class VolatilityEstimator:
             ticker_str = group_df['Ticker'].iloc[0] if 'Ticker' in group_df.columns else 'UNKNOWN'
             cache_path = dados_dir() / 'egarch' / f"{ticker_str}_series.csv"
             
-            if cache_path.exists():
+            if self.use_cache and cache_path.exists():
                 df_cache = pd.read_csv(cache_path)
                 cond_vol = pd.Series(df_cache['Cond_Vol'].values, index=valid_idx)
                 var_99   = pd.Series(df_cache['VaR_99'].values, index=valid_idx)
@@ -63,6 +64,23 @@ class VolatilityEstimator:
                     rescale=False,
                 )
                 res_is  = model.fit(last_obs=split_idx, disp='off', show_warning=False)
+
+                # Guarda de estabilidade numérica: se AR(1) ou variância divergirem em série ilíquida,
+                # recua para especificação de média nula (mean='Zero').
+                ar_phi = abs(float(res_is.params.get('Delta_Spread[1]', 0.0)))
+                alpha_1 = abs(float(res_is.params.get('alpha[1]', 0.0)))
+                gamma_1 = abs(float(res_is.params.get('gamma[1]', 0.0)))
+                if ar_phi >= 0.99 or alpha_1 > 50.0 or gamma_1 > 50.0 or not np.isfinite(res_is.loglikelihood):
+                    logger.debug(f"[{ticker_str}] Convergência AR(1) instável (phi={ar_phi:.2f}, alpha={alpha_1:.2f}); usando mean='Zero'.")
+                    model = arch_model(
+                        returns_scaled,
+                        mean='Zero',
+                        vol='EGARCH', p=1, o=1, q=1,
+                        dist='t',
+                        rescale=False,
+                    )
+                    res_is = model.fit(last_obs=split_idx, disp='off', show_warning=False)
+
                 res_oos = model.fix(res_is.params)
 
                 cond_vol  = res_oos.conditional_volatility
@@ -71,10 +89,7 @@ class VolatilityEstimator:
                 nu      = res_is.params.get('nu', 5.0)
                 q_alpha = model.distribution.ppf(1 - alpha, nu)
                 var_99  = cond_mean + cond_vol * q_alpha
-                
-                q_t = stats.t.ppf(1 - alpha, df=nu)
-                es_t = stats.t.pdf(q_t, df=nu) / alpha * (nu + q_t**2) / (nu - 1)
-                
+
                 q_t = stats.t.ppf(1 - alpha, df=nu)
                 es_t = stats.t.pdf(q_t, df=nu) / alpha * (nu + q_t**2) / (nu - 1) if nu > 1.01 else 0.0
                 
@@ -149,19 +164,18 @@ class VolatilityEstimator:
             except Exception as e_sanity:
                 logger.debug(f"[EGARCH Sanidade] Falha no filtro: {e_sanity}")
             
-            # Preenche os NaNs (causados por invalid_mask ou gaps numéricos)
-            vol_series = vol_series.ffill().bfill()
-            var_series = var_series.ffill().bfill()
-            es_series  = es_series.ffill().bfill()
+            # Preenche os NaNs (causados por invalid_mask ou gaps numéricos) apenas para frente (estritamente causal)
+            vol_series = vol_series.ffill()
+            var_series = var_series.ffill()
+            es_series  = es_series.ffill()
 
         except Exception as e:
             logger.debug(f"Falha EGARCH: {e}")
-            return vol_series, np.minimum(var_series, 1.0), np.minimum(es_series, 1.0)
+            return vol_series, np.maximum(var_series, 0.0), np.maximum(es_series, 0.0)
 
-        # Restrição do limite superior de perda esperada (100% do principal) para garantir consistência
-        # teórica e estabilidade geométrica nas distâncias do espaço latente dos clusters.
-        var_series = np.minimum(var_series, 1.0)
-        es_series  = np.minimum(es_series, 1.0)
+        # Convenção de risco de spread: abertura adversa (cauda superior, valores >= 0)
+        var_series = np.maximum(var_series, 0.0)
+        es_series  = np.maximum(es_series, 0.0)
 
         return vol_series, var_series, es_series
 
@@ -202,6 +216,19 @@ class VolatilityEstimator:
         if self._volatility_built:
             logger.info("build_volatility_features() já foi executado — pulando (evita duplo EGARCH).")
             return df
+
+        if not self.use_cache and self.save_egarch:
+            cache_dir = dados_dir() / 'egarch'
+            if cache_dir.exists():
+                removed = 0
+                for f in cache_dir.glob('*_series.csv'):
+                    f.unlink(missing_ok=True)
+                    removed += 1
+                for f in cache_dir.glob('*_params.txt'):
+                    f.unlink(missing_ok=True)
+                    removed += 1
+                if removed > 0:
+                    logger.info(f"Cache EGARCH limpo antes do recálculo: {removed} arquivos removidos de {cache_dir}.")
             
         df = df.copy()
         df['Volatilidade_EGARCH'] = np.nan
@@ -220,5 +247,25 @@ class VolatilityEstimator:
             
         df.drop(columns=['Volatilidade_EGARCH', 'VaR_99', 'Expected_Shortfall_99'], inplace=True)
         df = df.join(egarch_res)
+
+        # Features causais derivadas pós-EGARCH (agrupadas por Ticker, sem look-ahead bias)
+        df.sort_values(['Ticker', 'Data'], inplace=True)
+        df.reset_index(drop=True, inplace=True)
+        g = df.groupby('Ticker')
+        df['Delta_ES_99'] = g['Expected_Shortfall_99'].diff().fillna(0.0)
+        df['ES_Lag5_Diff'] = (df['Expected_Shortfall_99'] - g['Expected_Shortfall_99'].shift(5)).fillna(0.0)
+        df['Log_Ret_ES_99'] = np.log(
+            (df['Expected_Shortfall_99'] + 1e-4) / (g['Expected_Shortfall_99'].shift(1) + 1e-4)
+        ).fillna(0.0)
+        es_ema21 = g['Expected_Shortfall_99'].transform(lambda s: s.ewm(span=21, min_periods=1, adjust=False).mean())
+        df['ES_Accel_21d'] = np.log((df['Expected_Shortfall_99'] + 1e-4) / (es_ema21 + 1e-4)).fillna(0.0)
+        df['ES_ZScore_60d'] = g['Expected_Shortfall_99'].transform(
+            lambda x: (x - x.rolling(60, min_periods=10).mean()) / x.rolling(60, min_periods=10).std().replace(0, np.nan)
+        ).fillna(0.0)
+        df['Shock_Padronizado'] = (df['Delta_Spread'] / df['Volatilidade_EGARCH'].replace(0, np.nan)).fillna(0.0)
+        pu_max60 = g['PU'].transform(lambda s: s.rolling(60, min_periods=1).max())
+        df['PU_Drawdown_60d'] = ((df['PU'] / pu_max60) - 1.0).clip(upper=0.0).fillna(0.0)
+        df['Log_Gap_Dias'] = np.log1p(g['Data'].diff().dt.days.clip(lower=0)).fillna(0.0)
+
         self._volatility_built = True
         return df
